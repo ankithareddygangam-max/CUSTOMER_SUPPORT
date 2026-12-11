@@ -1,0 +1,944 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agentic AI Customer Support: Architecture and Theory</title>
+<style>
+:root{--bg:#f3f6fb;--panel:#ffffff;--panel2:#e8f0fe;--line:#d3dbe8;--text:#1f2937;--muted:#5b6678;
+--blue:#2563eb;--teal:#0f766e;--amber:#b45309;--red:#dc2626;--green:#15803d;--purple:#7c3aed;--gray:#64748b}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font:15px/1.55 -apple-system,"Segoe UI",system-ui,sans-serif}
+code,pre,.mono{font-family:Consolas,"Cascadia Mono",Menlo,monospace}
+code{background:#eef2f9;border:1px solid var(--line);border-radius:4px;padding:1px 5px;font-size:.88em;color:#1e293b}
+pre{background:#f1f4fa;border:1px solid var(--line);border-radius:8px;padding:12px 14px;margin:8px 0;overflow:auto;font-size:12.5px;line-height:1.5;color:#1e293b;white-space:pre-wrap;word-break:break-word}
+h1{font-size:38px;margin:0 0 8px;line-height:1.15}
+h2{font-size:27px;margin:0 0 4px}
+h3{font-size:16px;margin:0 0 6px;color:var(--text)}
+p{margin:6px 0}
+.muted{color:var(--muted)}
+.small{font-size:13px}
+button{font:inherit;color:var(--text);background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:7px 14px;cursor:pointer}
+button:hover{border-color:var(--blue)}
+button.primary{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:600}
+button.active{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:600}
+button:disabled{opacity:.4;cursor:default}
+/* shell */
+#top{position:fixed;top:0;left:0;right:0;height:46px;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:14px;padding:0 16px;z-index:20}
+#top .brand{font-weight:700;white-space:nowrap}
+#bar{flex:1;height:4px;background:var(--line);border-radius:2px;overflow:hidden}
+#bar i{display:block;height:100%;width:0;background:var(--blue);transition:width .25s}
+#menu{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:5px 8px;max-width:240px}
+#deck{position:absolute;top:46px;bottom:52px;left:0;right:0}
+.slide{display:none;height:100%;overflow:auto;padding:26px 44px 40px}
+.slide.active{display:block}
+.slide>.wrap{max-width:1180px;margin:0 auto}
+.kicker{color:var(--blue);font-size:12px;letter-spacing:.12em;text-transform:uppercase;font-weight:700}
+.lead{color:var(--muted);margin:0 0 16px;max-width:900px}
+#foot{position:fixed;left:0;right:0;bottom:0;height:52px;background:#fff;border-top:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 16px;z-index:20}
+#foot .mid{color:var(--muted);font-size:13px}
+#notes{position:fixed;left:0;right:0;bottom:52px;background:#fff8e6;border-top:2px solid var(--amber);padding:12px 44px;display:none;z-index:19;max-height:30vh;overflow:auto}
+#notes.show{display:block}
+#notes b{color:var(--amber)}
+/* layout helpers */
+.grid{display:grid;gap:14px}
+.g2{grid-template-columns:1fr 1fr}.g3{grid-template-columns:repeat(3,1fr)}.g4{grid-template-columns:repeat(4,1fr)}
+.split{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:18px;align-items:start}
+@media(max-width:900px){.g2,.g3,.g4,.split{grid-template-columns:1fr}.slide{padding:20px 16px 40px}h1{font-size:28px}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.card.click{cursor:pointer;transition:border-color .15s,transform .15s}
+.card.click:hover{border-color:var(--blue);transform:translateY(-1px)}
+.card.sel{border-color:var(--blue);background:var(--panel2)}
+.tag{display:inline-block;font-size:11px;font-weight:700;border-radius:999px;padding:2px 9px;border:1px solid;letter-spacing:.03em}
+.t-blue{color:var(--blue);border-color:var(--blue)}.t-green{color:var(--green);border-color:var(--green)}
+.t-amber{color:var(--amber);border-color:var(--amber)}.t-red{color:var(--red);border-color:var(--red)}
+.t-purple{color:var(--purple);border-color:var(--purple)}.t-teal{color:var(--teal);border-color:var(--teal)}
+table{border-collapse:collapse;width:100%;font-size:13.5px}
+th,td{border:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}
+th{background:var(--panel2)}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+/* title slide */
+.hero{min-height:calc(100vh - 160px);display:flex;flex-direction:column;justify-content:center}
+.hero .sub{font-size:19px;color:var(--muted);max-width:760px}
+.pill{display:inline-block;background:var(--panel2);border:1px solid var(--line);border-radius:999px;padding:4px 13px;margin:4px 6px 0 0;font-size:13px}
+/* SVG diagram */
+svg text{font-family:-apple-system,"Segoe UI",system-ui,sans-serif}
+.node rect{fill:#fff;stroke:#94a3b8;stroke-width:1.5;transition:all .15s}
+.node{cursor:pointer}
+.node:hover rect,.node.sel rect{stroke:var(--blue);fill:#e8f0fe}
+.node.pulse rect{stroke:var(--amber);fill:#fef3c7;stroke-width:3}
+.node .t1{fill:#1f2937;font-size:13px;font-weight:700}.node .t2{fill:#64748b;font-size:11px}
+.edge{fill:none;stroke:#64748b;stroke-width:1.8}
+.edge.dash{stroke-dasharray:6 5;stroke:#64748b}
+.elabel{fill:#5b6678;font-size:11px}
+/* simulator */
+.lanes{display:flex;gap:6px;margin:10px 0 12px;flex-wrap:wrap}
+.lane{flex:1;min-width:92px;text-align:center;padding:7px 4px;border-radius:8px;border:1px solid var(--line);background:var(--panel);font-size:12.5px;font-weight:600;color:var(--muted);transition:all .2s}
+.lane.on{color:#fff;font-weight:700}
+.steps{max-height:46vh;overflow:auto;padding-right:4px}
+.step{display:grid;grid-template-columns:34px 1fr;gap:10px;padding:9px 11px;border:1px solid var(--line);border-radius:10px;margin-bottom:7px;background:var(--panel);opacity:.45}
+.step.done{opacity:.85}.step.cur{opacity:1;border-color:var(--blue);background:var(--panel2)}
+.step .n{width:28px;height:28px;border-radius:50%;background:var(--line);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px}
+.step.cur .n{background:var(--blue);color:#fff}
+.step .who{font-size:12px;color:var(--muted)}
+.step pre{margin:6px 0 0}
+/* screens mock */
+.mock{background:#fff;color:#1f2328;border-radius:12px;border:1px solid #cfd6e4;overflow:hidden;font-size:13.5px}
+.mock .bar{background:#f0f2f6;border-bottom:1px solid #dfe3ea;padding:6px 12px;font-size:12px;color:#57606a;display:flex;gap:6px;align-items:center}
+.mock .dot{width:9px;height:9px;border-radius:50%;background:#ccd}
+.mock .body{display:flex;min-height:330px}
+.mock .side{width:190px;background:#f6f7fa;border-right:1px solid #e3e7ee;padding:12px;font-size:12.5px}
+.mock .main{flex:1;padding:14px 18px;min-width:0;position:relative}
+.mock h4{margin:0 0 8px;font-size:19px}
+.mock .msg{display:flex;gap:9px;margin:9px 0}
+.mock .av{width:26px;height:26px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:13px;flex:none}
+.mock .u{background:#ffd9d9}.mock .a{background:#ffe9a8}
+.mock .input{border:1px solid #cfd6e4;border-radius:8px;padding:6px 10px;color:#8b95a5;background:#fff}
+.mock .btn{display:inline-block;border:1px solid #c5ccd8;border-radius:7px;padding:3px 10px;background:#fff;color:#1f2328;cursor:pointer;font-size:12.5px;font:inherit}
+.mock .btn:hover{border-color:#ff4b4b;color:#ff4b4b}
+.mock .stat{border:1px solid #dfe3ea;border-radius:8px;padding:6px 10px;background:#fafbfc;margin:6px 0;font-size:12.5px}
+.mock details{border:1px solid #dfe3ea;border-radius:8px;margin:5px 0;padding:5px 10px;background:#fff}
+.mock summary{cursor:pointer;font-size:12.5px}
+.mock pre{background:#f6f8fa;color:#1f2328;border-color:#e3e7ee}
+.mock table{font-size:12px}.mock th{background:#f0f2f6}.mock th,.mock td{border-color:#dfe3ea}
+.mock .tabs{display:flex;gap:2px;border-bottom:1px solid #dfe3ea;margin-bottom:10px;flex-wrap:wrap}
+.mock .tabs span{padding:5px 11px;cursor:pointer;color:#57606a;border-bottom:2px solid transparent;font-size:12.5px}
+.mock .tabs span.on{color:#ff4b4b;border-color:#ff4b4b}
+.mock .modal{position:absolute;inset:8px;background:#fff;border:1px solid #cfd6e4;border-radius:12px;box-shadow:0 8px 30px #0003;padding:14px 16px;overflow:auto;display:none;z-index:3}
+.mock .modal.show{display:block}
+.mock .metrics{display:flex;gap:10px;margin:8px 0}
+.mock .metrics div{flex:1;border:1px solid #dfe3ea;border-radius:8px;padding:5px 9px;background:#fafbfc}
+.mock .metrics b{display:block;font-size:17px}
+.mock .ok{background:#e6f7ec;border:1px solid #bfe5cb;color:#14532d;border-radius:8px;padding:6px 10px;margin:6px 0}
+.mock .bad{background:#fdeaea;border:1px solid #f3c1c1;color:#7f1d1d;border-radius:8px;padding:6px 10px;margin:6px 0}
+.mock .info{background:#e8f1fc;border:1px solid #c3d9f5;color:#1e3a5f;border-radius:8px;padding:6px 10px;margin:6px 0}
+/* memory */
+.mem{display:flex;flex-wrap:wrap;gap:5px;margin:10px 0}
+.mem i{width:34px;height:34px;border-radius:7px;border:1px solid var(--line);background:var(--panel);display:flex;align-items:center;justify-content:center;font-style:normal;font-size:12px;color:var(--muted)}
+.mem i.in{background:var(--teal);border-color:var(--teal);color:#fff;font-weight:700}
+input[type=range]{width:100%;accent-color:var(--blue)}
+textarea{width:100%;background:#fff;color:#1e293b;border:1px solid var(--line);border-radius:8px;padding:10px;font:12.5px/1.5 Consolas,monospace;min-height:150px}
+.res{border-radius:8px;padding:8px 12px;margin:6px 0;font-size:13.5px}
+.res.ok{background:#e6f7ec;border:1px solid #bfe5cb;color:#14532d}.res.no{background:#fdeaea;border:1px solid #f3c1c1;color:#7f1d1d}
+/* timeline */
+.tl{display:flex;height:54px;border-radius:10px;overflow:hidden;border:1px solid var(--line)}
+.tl div{display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;cursor:pointer;color:#fff;border-right:1px solid #fff;text-align:center;padding:0 4px}
+.tl div.sel{outline:3px solid #1f2937;outline-offset:-3px}
+details.acc{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:9px 14px;margin-bottom:8px}
+details.acc summary{cursor:pointer;font-weight:600}
+details.acc[open]{border-color:var(--blue)}
+.ans{display:none;margin-top:8px;color:#1e293b}
+.q.open .ans{display:block}
+.q{cursor:pointer}
+@media print{#top,#foot,#notes{display:none!important}#deck{position:static}.slide{display:block!important;height:auto;page-break-after:always;overflow:visible}body{background:#fff}}
+</style>
+</head>
+<body>
+
+<header id="top">
+  <span class="brand">Agentic AI Customer Support</span>
+  <div id="bar"><i></i></div>
+  <select id="menu" aria-label="Jump to slide"></select>
+</header>
+
+<main id="deck">
+
+<!-- 1 TITLE -->
+<section class="slide" data-title="Title" data-notes="Set the scene: this is one customer-support app taught in two stages: notebooks first, then the full app. Today's theory ends with a live demo of the same app.">
+<div class="wrap hero">
+  <div class="kicker">3-hour hands-on workshop · theory and architecture</div>
+  <h1>Agentic AI Customer Support System</h1>
+  <p class="sub">From LLM integration to database-connected, tool-using AI agents, with a real MCP server, session memory and a transparent trace view.</p>
+  <div style="margin-top:14px">
+    <span class="pill">Gemini</span><span class="pill">LangChain + LangGraph</span><span class="pill">MCP (stdio)</span>
+    <span class="pill">MongoDB Atlas</span><span class="pill">Streamlit</span><span class="pill">Python 3.12</span>
+  </div>
+  <p class="muted small" style="margin-top:26px">Navigate with <b>←</b> / <b>→</b>, press <b>N</b> for presenter notes, use the menu (top right) to jump, or print to PDF. Click the diagrams: they are interactive.</p>
+</div>
+</section>
+
+<!-- 2 CHATBOT VS AGENT -->
+<section class="slide" data-title="Chatbot vs agent" data-notes="Ask the room: where does an order status come from? A model can't know it. The first two answers are the failure modes, the third is why we build an agent. Then show the table.">
+<div class="wrap">
+  <div class="kicker">Why agents</div>
+  <h2>What makes this agentic, not just a chatbot?</h2>
+  <p class="lead">Same question, three different systems. Click to compare.</p>
+  <div class="card" style="margin-bottom:14px">
+    <div class="muted small">Customer asks</div>
+    <div style="font-size:18px;margin:2px 0 10px">"Can you check order ORD1001?"</div>
+    <div class="row" id="cmpTabs">
+      <button data-k="a" class="active">LLM alone: refuses</button>
+      <button data-k="b">LLM alone: makes it up</button>
+      <button data-k="c">Agent with tools</button>
+    </div>
+    <div id="cmpOut" style="margin-top:12px"></div>
+  </div>
+  <table>
+    <tr><th></th><th>Plain LLM chatbot</th><th>This agent</th></tr>
+    <tr><td><b>Data</b></td><td>Only what it learned in training</td><td>Reads live records from MongoDB through tools</td></tr>
+    <tr><td><b>Who decides the next step?</b></td><td>Nobody: one prompt, one reply</td><td>The model chooses tools, sees results, then decides again (a loop)</td></tr>
+    <tr><td><b>Side effects</b></td><td>None</td><td>Can create a support ticket, but only through an MCP tool</td></tr>
+    <tr><td><b>Trustworthy?</b></td><td>Can sound right and be wrong</td><td>Answers are grounded in tool output, and the trace shows the evidence</td></tr>
+    <tr><td><b>Memory</b></td><td>None between calls</td><td>Last chat messages are passed in again each turn (session only)</td></tr>
+  </table>
+</div>
+</section>
+
+<!-- 3 STACK -->
+<section class="slide" data-title="Technology stack" data-notes="Each card is a layer. Stress the split: the LLM decides, tools act. Versions shown are what this workspace's .venv resolved; requirements.txt only sets minimums, so pin versions before a large class.">
+<div class="wrap">
+  <div class="kicker">Stack</div>
+  <h2>Eight building blocks</h2>
+  <p class="lead">Click a block for its role, where it lives in the code, and the version installed in this workspace.</p>
+  <div class="split">
+    <div class="grid g3" id="stack"></div>
+    <div class="card" id="stackDetail" style="position:sticky;top:0"></div>
+  </div>
+</div>
+</section>
+
+<!-- 4 ARCHITECTURE -->
+<section class="slide" data-title="Architecture" data-notes="Walk left to right. Click each box. Press Animate to follow one request. Point out that the LLM never touches the database: it only asks for tools to be run. Two roads to MongoDB: in-process tools and the separate MCP process.">
+<div class="wrap">
+  <div class="kicker">System design</div>
+  <h2>End-to-end architecture</h2>
+  <p class="lead">Click any box for details, or animate one request through the system.</p>
+  <div class="split">
+    <div class="card" style="padding:8px">
+      <svg viewBox="0 0 960 480" width="100%" role="img" aria-label="Architecture diagram">
+        <defs>
+          <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#64748b"/></marker>
+        </defs>
+        <!-- edges -->
+        <path class="edge" d="M130,230 H168" marker-end="url(#ah)"/>
+        <path class="edge" d="M310,230 H358" marker-start="url(#ah)" marker-end="url(#ah)"/>
+        <path class="edge" d="M435,200 V122" marker-start="url(#ah)" marker-end="url(#ah)"/>
+        <path class="edge" d="M435,260 V338" marker-start="url(#ah)" marker-end="url(#ah)"/>
+        <path class="edge" d="M510,215 L568,142" marker-end="url(#ah)"/>
+        <path class="edge" d="M510,245 L568,318" marker-end="url(#ah)"/>
+        <path class="edge" d="M730,130 H778" marker-end="url(#ah)"/>
+        <path class="edge" d="M730,330 H778" marker-start="url(#ah)" marker-end="url(#ah)"/>
+        <path class="edge" d="M860,298 V162" marker-end="url(#ah)"/>
+        <path class="edge dash" d="M240,400 V448 H900 V362" marker-end="url(#ah)"/>
+        <text class="elabel" x="520" y="168" transform="rotate(-48 520 168)">in-process call</text>
+        <text class="elabel" x="520" y="318" transform="rotate(48 520 318)">tool call</text>
+        <text class="elabel" x="745" y="323">stdio</text>
+        <text class="elabel" x="870" y="232">insert / find</text>
+        <text class="elabel" x="440" y="443">Playground page: talks to MCP directly, no LLM</text>
+        <text x="575" y="384" fill="#b45309" font-size="12">write tool: needs user confirmation</text>
+        <!-- nodes -->
+        <g class="node" data-id="customer"><rect x="20" y="200" width="110" height="60" rx="10"/><text class="t1" x="75" y="226" text-anchor="middle">Customer</text><text class="t2" x="75" y="244" text-anchor="middle">browser</text></g>
+        <g class="node" data-id="ui"><rect x="170" y="200" width="140" height="60" rx="10"/><text class="t1" x="240" y="226" text-anchor="middle">Streamlit UI</text><text class="t2" x="240" y="244" text-anchor="middle">app.py + pages/</text></g>
+        <g class="node" data-id="agent"><rect x="360" y="200" width="150" height="60" rx="10"/><text class="t1" x="435" y="226" text-anchor="middle">ReAct agent</text><text class="t2" x="435" y="244" text-anchor="middle">LangGraph · agent.py</text></g>
+        <g class="node" data-id="llm"><rect x="360" y="60" width="150" height="60" rx="10"/><text class="t1" x="435" y="86" text-anchor="middle">Gemini</text><text class="t2" x="435" y="104" text-anchor="middle">cloud LLM API</text></g>
+        <g class="node" data-id="mem"><rect x="360" y="340" width="150" height="60" rx="10"/><text class="t1" x="435" y="366" text-anchor="middle">Session memory</text><text class="t2" x="435" y="384" text-anchor="middle">st.session_state</text></g>
+        <g class="node" data-id="db"><rect x="570" y="100" width="160" height="60" rx="10"/><text class="t1" x="650" y="126" text-anchor="middle">4 database tools</text><text class="t2" x="650" y="144" text-anchor="middle">db_tools.py</text></g>
+        <g class="node" data-id="mcpc"><rect x="570" y="300" width="160" height="60" rx="10"/><text class="t1" x="650" y="326" text-anchor="middle">MCP client</text><text class="t2" x="650" y="344" text-anchor="middle">langchain-mcp-adapters</text></g>
+        <g class="node" data-id="mcps"><rect x="780" y="300" width="160" height="60" rx="10"/><text class="t1" x="860" y="326" text-anchor="middle">MCP server</text><text class="t2" x="860" y="344" text-anchor="middle">src/mcp_server.py</text></g>
+        <g class="node" data-id="mongo"><rect x="780" y="100" width="160" height="60" rx="10"/><text class="t1" x="860" y="126" text-anchor="middle">MongoDB Atlas</text><text class="t2" x="860" y="144" text-anchor="middle">customer_support</text></g>
+        <g class="node" data-id="play"><rect x="170" y="340" width="140" height="60" rx="10"/><text class="t1" x="240" y="366" text-anchor="middle">Playground pages</text><text class="t2" x="240" y="384" text-anchor="middle">MCP · Text to Mongo</text></g>
+      </svg>
+      <div class="row" style="padding:6px 10px 8px">
+        <button class="primary" id="animBtn">▶ Animate one request</button>
+        <span class="small muted" id="animCap">Follows: "Can you check order ORD1001?"</span>
+      </div>
+    </div>
+    <div class="card" id="archDetail" style="position:sticky;top:0"></div>
+  </div>
+</div>
+</section>
+
+<!-- 5 AGENT LOOP -->
+<section class="slide" data-title="Agent loop (simulator)" data-notes="Use the four scenarios in order. Scenario 3 shows the confirmation gate over two turns. Scenario 4 is the honest one: the tool still returns another customer's record to the model, and only the prompt stops it from being repeated. Point to the guardrails slide.">
+<div class="wrap">
+  <div class="kicker">How a request flows</div>
+  <h2>The agent loop, step by step</h2>
+  <p class="lead">Pick a scenario and step through it. The highlighted lanes show who is acting. Scenario 1 matches a real trace from this app; scenarios 2 to 4 show the intended flow, so the exact wording and ticket ID will differ when you run them live.</p>
+  <div class="row" id="scTabs" style="margin-bottom:6px"></div>
+  <div class="lanes" id="lanes"></div>
+  <div class="steps" id="steps"></div>
+  <div class="row" style="margin-top:10px">
+    <button id="stBack">← Back</button><button class="primary" id="stNext">Next step →</button>
+    <button id="stAuto">▶ Auto-play</button><button id="stReset">Reset</button>
+    <span class="muted small" id="stCount"></span>
+  </div>
+</div>
+</section>
+
+<!-- 6 MCP -->
+<section class="slide" data-title="MCP in depth" data-notes="MCP is a protocol, not a library trick. The server is a separate process; the client talks JSON-RPC over its stdin/stdout. In this app the adapter starts a fresh server process for discovery and again for each tool call. The Playground page lets students trigger each stage by hand.">
+<div class="wrap">
+  <div class="kicker">Model Context Protocol</div>
+  <h2>How the app talks to the MCP server</h2>
+  <p class="lead">Five stages. The client launches the server as a child process and exchanges JSON-RPC messages over stdio.</p>
+  <div class="row" id="mcpTabs" style="margin-bottom:10px"></div>
+  <div class="split">
+    <div class="card" id="mcpLeft"></div>
+    <div class="card" id="mcpRight"></div>
+  </div>
+  <h3 style="margin-top:20px">LangChain tool vs MCP tool</h3>
+  <table>
+    <tr><th></th><th>LangChain tool (<code>db_tools.py</code>)</th><th>MCP tool (<code>mcp_server.py</code>)</th></tr>
+    <tr><td><b>Where it runs</b></td><td>Inside the Streamlit / agent process</td><td>In a separate server process</td></tr>
+    <tr><td><b>Defined with</b></td><td><code>@tool</code> decorator</td><td><code>@mcp.tool()</code> on a FastMCP server</td></tr>
+    <tr><td><b>How the agent finds it</b></td><td>Imported directly</td><td>Discovered at run time with <code>tools/list</code></td></tr>
+    <tr><td><b>Reusable by other apps?</b></td><td>No, only by this code</td><td>Yes, any MCP client can use the same server</td></tr>
+    <tr><td><b>Used here for</b></td><td>Read-only lookups: customer, order, FAQ, tickets</td><td>Tickets (create and get) and refund estimate</td></tr>
+  </table>
+</div>
+</section>
+
+<!-- 7 DATA -->
+<section class="slide" data-title="Data model" data-notes="All data is synthetic and re-created by python -m src.seed_db, which deletes and re-inserts each collection. Link each collection to the tools that touch it.">
+<div class="wrap">
+  <div class="kicker">MongoDB Atlas · database <code>customer_support</code></div>
+  <h2>Four collections, all synthetic</h2>
+  <p class="lead">Click a collection to see a sample document and which tools read or write it.</p>
+  <div class="grid g4" id="colCards"></div>
+  <div class="card" id="colDetail" style="margin-top:14px"></div>
+</div>
+</section>
+
+<!-- 8 SCREENS -->
+<section class="slide" data-title="Application screens" data-notes="These are mock-ups of the real pages. Click View trace in the chat, switch the Playground tabs, and compare the two Text to Mongo outputs. Real app: streamlit run app.py, sidebar has the two extra pages.">
+<div class="wrap">
+  <div class="kicker">What students will see</div>
+  <h2>Three Streamlit pages</h2>
+  <p class="lead">Mock-ups of the real screens. They are interactive.</p>
+  <div class="row" id="scrTabs" style="margin-bottom:10px">
+    <button data-k="chat" class="active">1. Support chat (app.py)</button>
+    <button data-k="mcp">2. MCP Playground</button>
+    <button data-k="t2m">3. Text to Mongo</button>
+  </div>
+  <div id="scrOut"></div>
+</div>
+</section>
+
+<!-- 9 TEXT TO MONGO -->
+<section class="slide" data-title="Text to MongoDB" data-notes="SQL is for relational databases; MongoDB has MQL written as JSON. The LLM writes MQL and also an equivalent SQL for teaching only. The point of this slide is the validator: an LLM can be wrong or manipulated, so code checks the query before it runs. Try the presets.">
+<div class="wrap">
+  <div class="kicker">Natural language to query</div>
+  <h2>Text to MongoDB, with a safety check</h2>
+  <p class="lead">The LLM drafts a query, code validates it, a human presses Run. SQL is shown for comparison and never executed.</p>
+  <div class="card" style="margin-bottom:14px">
+    <div class="row" style="justify-content:space-between;gap:6px;flex-wrap:nowrap;overflow:auto;font-size:13px">
+      <span class="tag t-blue">1 question</span>→<span class="tag t-purple">2 prompt + live schema</span>→<span class="tag t-teal">3 LLM writes query JSON</span>→<span class="tag t-amber">4 validator</span>→<span class="tag t-green">5 human clicks Run</span>→<span class="tag t-blue">6 PyMongo, read only</span>
+    </div>
+  </div>
+  <div class="split">
+    <div>
+      <h3>Try the validator (same rules as the real page)</h3>
+      <div class="row" id="valPresets" style="margin-bottom:8px"></div>
+      <textarea id="valText" spellcheck="false"></textarea>
+      <div class="row" style="margin-top:8px"><button class="primary" id="valRun">Validate</button><span class="muted small">Edit the JSON and validate again.</span></div>
+      <div id="valOut" style="margin-top:8px"></div>
+    </div>
+    <div>
+      <div class="card">
+        <h3>English, SQL and MQL</h3>
+        <table>
+          <tr><th>Question</th><td>Delivered orders over 2000</td></tr>
+          <tr><th>SQL</th><td><code>SELECT * FROM orders WHERE status='Delivered' AND amount&gt;2000</code></td></tr>
+          <tr><th>MQL</th><td><code>db.orders.find({status:"Delivered", amount:{$gt:2000}})</code></td></tr>
+        </table>
+        <h3 style="margin-top:12px">Guardrails</h3>
+        <ul class="small" style="margin:0;padding-left:18px">
+          <li>Collections: customers, orders, faqs, support_tickets</li>
+          <li>Operations: <code>find</code> and <code>aggregate</code> only</li>
+          <li>Every <code>$operator</code> must be on an allowlist</li>
+          <li><code>$lookup</code> only into allowed collections</li>
+          <li>Max 50 rows and a 5 second time limit</li>
+          <li>The student reviews the query before it runs</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+</section>
+
+<!-- 10 MEMORY -->
+<section class="slide" data-title="Session memory" data-notes="Important teaching point: the agent object has no memory. Each message builds a fresh agent. Memory is simply the last 12 chat messages pasted into the prompt. Tool outputs from earlier turns are not included, only the visible chat text. Refresh the page and it is gone.">
+<div class="wrap">
+  <div class="kicker">Memory</div>
+  <h2>Session memory is a text window, not a database</h2>
+  <p class="lead">Each turn, <code>app.py</code> pastes the last 12 chat messages into the prompt. Move the slider to see what the model can still "remember".</p>
+  <div class="split">
+    <div class="card">
+      <div class="row" style="justify-content:space-between"><b>Messages in the chat so far: <span id="memN">8</span></b><span class="muted small">window = last 12</span></div>
+      <input type="range" id="memRange" min="1" max="30" value="8">
+      <div class="mem" id="memBoxes"></div>
+      <p class="small muted" id="memNote"></p>
+    </div>
+    <div class="card">
+      <h3>What each turn sends to the agent</h3>
+<pre>Active customer ID: CUST1001
+Recent conversation context:
+user: My customer ID is CUST1001
+assistant: Thanks, how can I help?
+...(last 12 messages)
+
+Current user request: Show me my recent order</pre>
+    </div>
+  </div>
+  <table style="margin-top:14px">
+    <tr><th>Type</th><th>Where it lives</th><th>Lifetime</th><th>In this project?</th></tr>
+    <tr><td><b>Session memory</b></td><td><code>st.session_state</code> in the browser tab's session</td><td>Until refresh, tab close or <b>Clear conversation</b></td><td><span class="tag t-green">Yes</span></td></tr>
+    <tr><td><b>Durable memory</b></td><td>A database, per customer</td><td>Across sessions</td><td><span class="tag t-red">No</span>: a good extension, with privacy limits</td></tr>
+  </table>
+</div>
+</section>
+
+<!-- 11 GUARDRAILS -->
+<section class="slide" data-title="Guardrails and honesty" data-notes="Be candid with students: some protections are code, some are only instructions to the model. The master prompt says the host must enforce authorization and confirmation. This build does not yet, which makes a great capstone: add a Confirm button the model cannot press.">
+<div class="wrap">
+  <div class="kicker">Safety</div>
+  <h2>What is enforced by code, and what only by prompt</h2>
+  <p class="lead">A prompt is a request to the model, not a security boundary. The design brief says the host must enforce authorization and confirmation.</p>
+  <table>
+    <tr><th>Control</th><th>Enforced by</th><th>Strength</th></tr>
+    <tr><td>Ticket needs the customer's explicit "yes"</td><td>System prompt only</td><td><span class="tag t-amber">Soft</span></td></tr>
+    <tr><td>Order must belong to the active customer</td><td>System prompt only (the tool still returns the record to the model)</td><td><span class="tag t-amber">Soft</span></td></tr>
+    <tr><td><code>create_support_ticket</code> checks the customer exists and owns the order</td><td>Code in the MCP server</td><td><span class="tag t-green">Hard</span></td></tr>
+    <tr><td>Text-to-Mongo: allowlisted collections, operators, limits</td><td>Code (<code>validate()</code>)</td><td><span class="tag t-green">Hard</span></td></tr>
+    <tr><td>Playground: write tool needs a confirm checkbox</td><td>Code in the page</td><td><span class="tag t-green">Hard</span> (UI level)</td></tr>
+    <tr><td>Active customer ID is trusted as typed</td><td>Nothing: it is demo context, not authentication</td><td><span class="tag t-red">None</span></td></tr>
+  </table>
+  <div class="grid g2" style="margin-top:14px">
+    <div class="card"><h3>Hardening roadmap (capstone ideas)</h3>
+      <ul class="small" style="margin:0;padding-left:18px">
+        <li>Model only prepares a <b>draft</b>; a UI Confirm button the model cannot press triggers the write</li>
+        <li>Repository layer that scopes every query by the verified customer ID</li>
+        <li>Real authentication, not a typed ID</li>
+        <li>Read-only database user for read paths</li>
+        <li>Never write a ticket ID in a reply unless the MCP result contains one</li>
+      </ul></div>
+    <div class="card"><h3>Secrets and data hygiene</h3>
+      <ul class="small" style="margin:0;padding-left:18px">
+        <li>Keys live in <code>.env</code> (git-ignored); <code>.env.example</code> holds placeholders only</li>
+        <li>Rotate any key that was ever pasted into a shared file</li>
+        <li>Synthetic data only; no real customers</li>
+        <li>Atlas: allow specific IPs; avoid <code>0.0.0.0/0</code> beyond a throwaway demo</li>
+        <li>Log tool names and IDs, never keys or full personal data</li>
+      </ul></div>
+  </div>
+</div>
+</section>
+
+<!-- 12 PROJECT MAP -->
+<section class="slide" data-title="Project map" data-notes="Two learning paths over one codebase: notebooks test each part alone; the app combines them. Click a file to see its job and which notebook introduces it.">
+<div class="wrap">
+  <div class="kicker">Where things live</div>
+  <h2>Code map and notebook path</h2>
+  <p class="lead">Click a file. The notebooks introduce each part on its own before the app combines them.</p>
+  <div class="split">
+    <div class="card"><div id="files"></div></div>
+    <div class="card" id="fileDetail" style="position:sticky;top:0"></div>
+  </div>
+  <h3 style="margin-top:18px">Notebook progression</h3>
+  <div class="grid g3" id="nbCards"></div>
+</div>
+</section>
+
+<!-- 13 AGENDA -->
+<section class="slide" data-title="Workshop agenda" data-notes="180 minutes. Click a block for its goal and the artefact students should have at the end.">
+<div class="wrap">
+  <div class="kicker">180 minutes</div>
+  <h2>Workshop agenda</h2>
+  <p class="lead">Click a block for its goals.</p>
+  <div class="tl" id="tl"></div>
+  <div class="card" id="tlDetail" style="margin-top:14px"></div>
+  <h3 style="margin-top:18px">Demo script</h3>
+  <div class="grid g3 small">
+    <div class="card">1. "Can you check order ORD1001?"<br><span class="muted">Order lookup, then open the trace</span></div>
+    <div class="card">2. "What is your return policy?"<br><span class="muted">FAQ tool</span></div>
+    <div class="card">3. "My item arrived damaged."<br><span class="muted">Draft ticket, asks to confirm</span></div>
+    <div class="card">4. "Yes, create the ticket."<br><span class="muted">MCP write, ticket ID appears</span></div>
+    <div class="card">5. "Retrieve ticket TCK-..."<br><span class="muted">MCP read; verify the write</span></div>
+    <div class="card">6. "Where is order ORD1003?"<br><span class="muted">Belongs to CUST1002; should be refused</span></div>
+  </div>
+</div>
+</section>
+
+<!-- 14 TROUBLESHOOTING -->
+<section class="slide" data-title="Troubleshooting" data-notes="These are real failures met while building this workshop. Tell students the error text is the clue: read it before changing code.">
+<div class="wrap">
+  <div class="kicker">Lessons from building it</div>
+  <h2>When something goes wrong</h2>
+  <p class="lead">Each of these happened while building this project.</p>
+  <details class="acc" open><summary>503 UNAVAILABLE: "model is experiencing high demand"</summary>
+    <p class="small">Google's service is overloaded; it is temporary and not a code bug. Wait and retry. For classes, consider <code>max_retries</code> on the chat model, or a second model name ready to switch to.</p></details>
+  <details class="acc"><summary>404 NOT_FOUND: "model is no longer available to new users"</summary>
+    <p class="small">Model names get retired. Set <code>GEMINI_MODEL</code> in <code>.env</code> to one your key can use, then test it. During development <code>gemini-2.5-flash</code> and <code>gemini-2.5-flash-lite</code> returned this error and <code>gemini-3.5-flash-lite</code> worked. Check your own AI Studio account before the workshop.</p></details>
+  <details class="acc"><summary>MCP "Connection closed" or <code>ModuleNotFoundError: pymongo</code></summary>
+    <p class="small">The MCP server is a child process started with the command <code>python</code>. If that is a different Python than the one running Streamlit, its imports fail and the connection closes. Set <code>PYTHON_EXECUTABLE</code> in <code>.env</code> to your venv's Python, run from the project root, and test with <code>python -m src.mcp_server</code>.</p></details>
+  <details class="acc"><summary>MongoDB timeout</summary>
+    <p class="small">Check the URI, the database user and password (escape special characters), the Atlas IP allowlist, and your network.</p></details>
+  <details class="acc"><summary>Agent never uses a tool</summary>
+    <p class="small">Ask a concrete question that needs data. Read the tool descriptions: they are what the model sees. Check the seed data exists.</p></details>
+  <details class="acc"><summary>Running in Colab</summary>
+    <p class="small">Store keys in Colab Secrets, upload the project, write a <code>.env</code> from the secrets, and set <code>PYTHON_EXECUTABLE</code> to <code>sys.executable</code>. Atlas must allow Colab's changing IPs, which is why a throwaway cluster with synthetic data is the only safe use of a wide allowlist.</p></details>
+</div>
+</section>
+
+<!-- 15 VIVA -->
+<section class="slide" data-title="Viva questions" data-notes="Click a question to reveal a model answer. Ask students first, then reveal. Marks: 20-point rubric from the facilitator guide.">
+<div class="wrap">
+  <div class="kicker">Check understanding</div>
+  <h2>Viva questions</h2>
+  <p class="lead">Ask first, then click to reveal a model answer.</p>
+  <div id="viva"></div>
+  <h3 style="margin-top:16px">Rubric (20 marks)</h3>
+  <div class="grid g3 small" id="rubric"></div>
+</div>
+</section>
+
+<!-- 16 NEXT -->
+<section class="slide" data-title="Extensions" data-notes="Close by connecting back to the design brief: make confirmation host-enforced, add authorization, add tests, then durable memory.">
+<div class="wrap">
+  <div class="kicker">Where to go next</div>
+  <h2>Exercises and capstone ideas</h2>
+  <div class="grid g2" style="margin-top:12px">
+    <div class="card"><h3>Exercises</h3>
+      <ol class="small" style="margin:0;padding-left:20px">
+        <li>Add a refund-status database tool</li>
+        <li>Add an FAQ category field and filter by it</li>
+        <li>Add a shipping-status tool to the MCP server</li>
+        <li>Improve memory: summarise older messages instead of dropping them</li>
+        <li>Add a new support capability (for example address change requests)</li>
+      </ol></div>
+    <div class="card"><h3>Capstone</h3>
+      <ul class="small" style="margin:0;padding-left:18px">
+        <li>Host-enforced ticket confirmation (draft, then a Confirm button)</li>
+        <li>Customer authentication and a repository layer scoped by customer</li>
+        <li>Automated tests for ownership, invalid IDs and confirmation</li>
+        <li>Durable per-customer memory with retention limits</li>
+        <li>Evaluation set: questions with expected tool choices</li>
+        <li>Streaming answers and a persistent MCP connection</li>
+      </ul></div>
+  </div>
+  <div class="card" style="margin-top:14px"><b>Takeaway:</b> an agent is a model that can choose tools, observe results and decide again, and a trustworthy one keeps its rules in code, not only in the prompt.</div>
+</div>
+</section>
+
+</main>
+
+<aside id="notes"><b>Presenter notes:</b> <span id="notesText"></span></aside>
+
+<footer id="foot">
+  <div class="row"><button id="prev">← Prev</button><button id="next" class="primary">Next →</button></div>
+  <div class="mid"><span id="counter"></span></div>
+  <div class="row"><button id="notesBtn">Notes (N)</button><button onclick="window.print()">Print / PDF</button></div>
+</footer>
+
+<script>
+(function(){
+'use strict';
+const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
+const esc=s=>String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+
+/* ---------- deck navigation ---------- */
+const slides=$$('.slide'); let cur=0;
+const menu=$('#menu');
+slides.forEach((s,i)=>{const o=document.createElement('option');o.value=i;o.textContent=(i+1)+'. '+s.dataset.title;menu.appendChild(o)});
+function show(i){
+  cur=Math.max(0,Math.min(slides.length-1,i));
+  slides.forEach((s,k)=>s.classList.toggle('active',k===cur));
+  slides[cur].scrollTop=0; menu.value=cur;
+  $('#bar i').style.width=((cur+1)/slides.length*100)+'%';
+  $('#counter').textContent='Slide '+(cur+1)+' of '+slides.length+' · '+slides[cur].dataset.title;
+  $('#notesText').textContent=slides[cur].dataset.notes||'';
+  $('#prev').disabled=cur===0; $('#next').disabled=cur===slides.length-1;
+  try{history.replaceState(null,'','#'+(cur+1))}catch(e){/* some browsers block this for file:// pages */}
+}
+$('#prev').onclick=()=>show(cur-1); $('#next').onclick=()=>show(cur+1);
+menu.onchange=()=>show(+menu.value);
+$('#notesBtn').onclick=()=>$('#notes').classList.toggle('show');
+document.addEventListener('keydown',e=>{
+  if(/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
+  if(e.key==='ArrowRight'||e.key==='PageDown') show(cur+1);
+  else if(e.key==='ArrowLeft'||e.key==='PageUp') show(cur-1);
+  else if(e.key==='Home') show(0); else if(e.key==='End') show(slides.length-1);
+  else if(e.key==='n'||e.key==='N') $('#notes').classList.toggle('show');
+});
+
+/* ---------- slide 2: chatbot vs agent ---------- */
+const CMP={
+ a:`<div class="card" style="border-color:#f3a8a8"><span class="tag t-red">LLM alone</span><p>"I'm sorry, I don't have access to your order information. Please check your confirmation email or the store's website."</p><p class="small muted">Safe, but not helpful. It has no way to look anything up.</p></div>`,
+ b:`<div class="card" style="border-color:#f3a8a8"><span class="tag t-red">LLM alone, hallucinating</span><p>"Your order ORD1001 shipped yesterday and will arrive on Friday."</p><p class="small muted">Fluent and confident, and invented. This is the dangerous failure.</p></div>`,
+ c:`<div class="card" style="border-color:#86d9a4"><span class="tag t-green">Agent with tools</span>
+ <pre>LLM  → tool_call get_order_status({"order_id": "ORD1001"})
+Tool → {"item": "Wireless Headphones", "amount": 2999, "currency": "INR", "status": "Delivered", ...}</pre>
+ <p>"Order ORD1001 is for Wireless Headphones (₹2999, ordered 2026-11-18) and its status is Delivered."</p>
+ <p class="small muted">Grounded in a real record, and the trace shows exactly where the facts came from.</p></div>`};
+$$('#cmpTabs button').forEach(b=>b.onclick=()=>{$$('#cmpTabs button').forEach(x=>x.classList.toggle('active',x===b));$('#cmpOut').innerHTML=CMP[b.dataset.k]});
+$('#cmpOut').innerHTML=CMP.a;
+
+/* ---------- slide 3: stack ---------- */
+const STACK=[
+ {n:'Gemini',s:'Cloud LLM',v:'Model set by GEMINI_MODEL in .env',r:'Reads the conversation and tool descriptions, decides which tool to call, and writes the final answer. It never touches the database itself.',f:'src/agent.py (ChatGoogleGenerativeAI)',note:'No local model, GPU or large RAM needed. Model names are retired over time, so verify yours.'},
+ {n:'LangChain',s:'Tools + model wrapper',v:'langchain 1.5.2 · langchain-core 1.8.5 · langchain-google-genai 4.5.3',r:'The @tool decorator turns a Python function into something a model can call, using the docstring as its description. langchain-google-genai connects LangChain to Gemini.',f:'src/tools/db_tools.py, src/agent.py',note:'Tool descriptions are part of the prompt, so write them carefully.'},
+ {n:'LangGraph',s:'Agent loop',v:'langgraph 1.2.24',r:'create_react_agent builds the loop: model, tools, model, until the model answers without a tool call.',f:'src/agent.py (create_react_agent)',note:'The same loop runs on every chat message; the agent is rebuilt each time.'},
+ {n:'langchain-mcp-adapters',s:'MCP client for LangChain',v:'langchain-mcp-adapters 0.3.2',r:'MultiServerMCPClient starts the MCP server, discovers its tools, and wraps each as a LangChain tool.',f:'src/agent.py (MultiServerMCPClient)',note:'This is why the model can call MCP tools exactly like local ones.'},
+ {n:'MCP SDK',s:'Server + protocol',v:'mcp 1.30.0',r:'FastMCP lets us declare tools with @mcp.tool(). The server speaks MCP over stdio.',f:'src/mcp_server.py, pages/1_MCP_Playground.py',note:'A genuine separate process, not a renamed function.'},
+ {n:'MongoDB Atlas + PyMongo',s:'Database',v:'pymongo 4.20.2',r:'Hosts the customer_support database with four collections. PyMongo is used by the DB tools, the MCP server and seeding.',f:'src/db.py, src/seed_db.py',note:'Synthetic data only. Free tier is enough.'},
+ {n:'Streamlit',s:'UI',v:'streamlit 1.67.0',r:'Chat page, trace dialog, and two extra pages. st.session_state holds the chat history.',f:'app.py, pages/',note:'Reruns the script on every interaction, which is why state lives in session_state.'},
+ {n:'python-dotenv',s:'Configuration',v:'python-dotenv 1.2.4',r:'Loads GOOGLE_API_KEY, MONGODB_URI, GEMINI_MODEL and PYTHON_EXECUTABLE from .env.',f:'every module',note:'Never commit .env. requirements.txt only sets minimum versions (>=), so pin them for a large class.'}
+];
+const stackEl=$('#stack');
+STACK.forEach((t,i)=>{const d=document.createElement('div');d.className='card click';d.innerHTML=`<h3>${t.n}</h3><div class="muted small">${t.s}</div>`;d.onclick=()=>pickStack(i);stackEl.appendChild(d)});
+function pickStack(i){
+  $$('#stack .card').forEach((c,k)=>c.classList.toggle('sel',k===i));
+  const t=STACK[i];
+  $('#stackDetail').innerHTML=`<h3>${t.n}</h3><span class="tag t-blue">${t.s}</span><p>${t.r}</p><p class="small"><b>Used in:</b> <code>${t.f}</code></p><p class="small"><b>Installed here:</b> ${t.v}</p><p class="small muted">${t.note}</p>`;
+}
+pickStack(0);
+
+/* ---------- slide 4: architecture ---------- */
+const ARCH={
+ customer:{t:'Customer',f:'Browser',d:'A (synthetic) customer using the chat. The sidebar field "Customer ID" sets the active customer, for example CUST1001.',s:'The ID is context, not proof of identity. Real systems must authenticate.'},
+ ui:{t:'Streamlit UI',f:'app.py, pages/',d:'Shows the chat, calls the agent, streams a live step list while it runs, and opens the trace pop-up afterwards. Keeps messages in st.session_state.',s:'Streamlit reruns the whole script on every click, so state must live in session_state.'},
+ agent:{t:'ReAct agent',f:'src/agent.py → build_agent()',d:'A LangGraph prebuilt ReAct agent. It loops: call the model, run any tool the model asked for, give the result back, and stop when the model answers in plain text.',s:'It is rebuilt on every message, so it holds no memory of its own.'},
+ llm:{t:'Gemini',f:'ChatGoogleGenerativeAI',d:'Receives the system prompt, the tool list with descriptions, and the messages. It returns either a tool call or a final answer.',s:'The model suggests tool calls; our code runs them. It never connects to MongoDB.'},
+ mem:{t:'Session memory',f:'st.session_state.messages',d:'The last 12 chat messages are pasted into each new prompt as a transcript.',s:'Lost on refresh or Clear conversation. Not durable memory.'},
+ db:{t:'Database tools',f:'src/tools/db_tools.py',d:'search_customer, get_order_status, search_faq, get_customer_tickets. All read-only. They run inside the Streamlit process.',s:'Plain functions with a docstring: the docstring is what the model reads.'},
+ mcpc:{t:'MCP client',f:'MultiServerMCPClient',d:'Starts python -m src.mcp_server over stdio, discovers tools with tools/list, and wraps them so the agent can call them.',s:'A new server process is launched for discovery and again for each MCP tool call.'},
+ mcps:{t:'MCP server',f:'src/mcp_server.py',d:'FastMCP server exposing create_support_ticket, get_support_ticket and calculate_refund_estimate. Checks the customer exists and owns the order before writing.',s:'Separate process: it could serve any MCP-capable app, not just this one.'},
+ mongo:{t:'MongoDB Atlas',f:'src/db.py → get_db()',d:'Database customer_support with customers, orders, faqs and support_tickets. get_db() opens one client and pings it.',s:'Single source of truth. The model only sees what the tools return.'},
+ play:{t:'Playground pages',f:'pages/1_MCP_Playground.py, pages/2_Text_to_Mongo.py',d:'Teaching pages. The MCP page acts as the client itself with no LLM. Text to Mongo asks the LLM for a query, validates it, and runs it read only.',s:'Good for isolating one layer at a time.'}
+};
+function pickArch(id){
+  $$('.node').forEach(n=>n.classList.toggle('sel',n.dataset.id===id));
+  const a=ARCH[id];
+  $('#archDetail').innerHTML=`<h3>${a.t}</h3><p class="small"><code>${a.f}</code></p><p>${a.d}</p><p class="small muted">${a.s}</p>`;
+}
+$$('.node').forEach(n=>n.onclick=()=>{stopAnim();pickArch(n.dataset.id)});
+pickArch('agent');
+const FLOW=[
+ ['customer','Customer asks about ORD1001'],['ui','Streamlit builds one prompt with the active customer ID'],['agent','Agent sends messages and tool list to the model'],
+ ['llm','Gemini decides: call get_order_status'],['agent','Agent runs the tool (the model cannot)'],['db','Database tool queries MongoDB'],['mongo','The order document comes back'],
+ ['db','Result returned as a tool message'],['agent','Agent gives the result to the model'],['llm','Gemini writes the grounded answer'],['agent','No more tool calls, so the loop ends'],['ui','Answer and trace are shown'],['customer','Customer reads the answer']
+];
+let animT=null;
+function stopAnim(){clearInterval(animT);animT=null;$$('.node').forEach(n=>n.classList.remove('pulse'));$('#animBtn').textContent='▶ Animate one request'}
+$('#animBtn').onclick=()=>{
+  if(animT){stopAnim();return}
+  let i=0;$('#animBtn').textContent='■ Stop';
+  const tick=()=>{
+    $$('.node').forEach(n=>n.classList.remove('pulse'));
+    if(i>=FLOW.length){stopAnim();$('#animCap').textContent='Done. Click any box for details.';return}
+    const [id,cap]=FLOW[i];$('.node[data-id="'+id+'"]').classList.add('pulse');$('#animCap').textContent=(i+1)+'/'+FLOW.length+': '+cap;i++;
+  };
+  tick();animT=setInterval(tick,1100);
+};
+
+/* ---------- slide 5: simulator ---------- */
+const LANES=[
+ {id:'u',n:'User',c:'#64748b'},{id:'ui',n:'Streamlit UI',c:'#2563eb'},{id:'ag',n:'Agent',c:'#7c3aed'},{id:'llm',n:'Gemini',c:'#0f766e'},
+ {id:'db',n:'DB tool',c:'#b45309'},{id:'mcp',n:'MCP server',c:'#15803d'},{id:'mg',n:'MongoDB',c:'#dc2626'}];
+const PROMPT=(q,h)=>`Active customer ID: CUST1001\nRecent conversation context:\n${h||'(none)'}\n\nCurrent user request: ${q}`;
+const SC=[
+ {name:'1. Order lookup',steps:[
+  {f:'u',t:'ui',h:'User asks',c:'Can you check order ORD1001?'},
+  {f:'ui',t:'ag',h:'UI wraps it with context',c:PROMPT('Can you check order ORD1001?')},
+  {f:'ag',t:'llm',h:'Agent sends the messages and the tool list',c:'system prompt + 7 tool definitions (4 database, 3 MCP) + the user message'},
+  {f:'llm',t:'ag',h:'Model chooses a tool. It does not run it.',c:'tool_call: get_order_status({"order_id": "ORD1001"})',tag:['Decision','t-purple']},
+  {f:'ag',t:'db',h:'Agent executes the tool in-process',c:'get_order_status("ORD1001")'},
+  {f:'db',t:'mg',h:'Database query',c:'db.orders.find_one({"order_id": "ORD1001"}, {"_id": 0})'},
+  {f:'mg',t:'ag',h:'Document returned',c:'{"order_id":"ORD1001","customer_id":"CUST1001","item":"Wireless Headphones",\n "amount":2999,"currency":"INR","status":"Delivered","order_date":"2026-11-18"}'},
+  {f:'ag',t:'llm',h:'Tool result goes back to the model',c:'ToolMessage(content = the document above)'},
+  {f:'llm',t:'ag',h:'Model answers without a tool call, so the loop ends',c:'"Order ORD1001 is for Wireless Headphones (₹2999, ordered 2026-11-18) and its status is Delivered."'},
+  {f:'ag',t:'u',h:'Answer shown; trace saved',c:'Trace pop-up: 4 steps · 2 LLM calls · 1 tool call'}]},
+ {name:'2. Return policy',steps:[
+  {f:'u',t:'ui',h:'User asks',c:'What is your return policy?'},
+  {f:'ui',t:'ag',h:'UI wraps it with context',c:PROMPT('What is your return policy?')},
+  {f:'llm',t:'ag',h:'Model chooses the FAQ tool',c:'tool_call: search_faq({"question": "What is the return policy?"})',tag:['Decision','t-purple']},
+  {f:'ag',t:'db',h:'Agent runs search_faq',c:'Reads all FAQs, ranks by word overlap in Python, keeps the top 3'},
+  {f:'db',t:'mg',h:'Database query',c:'db.faqs.find({}, {"_id": 0})'},
+  {f:'mg',t:'ag',h:'Top matches returned',c:'FAQ01: "Eligible items can be returned within 7 days of delivery if unused and in original packaging."'},
+  {f:'llm',t:'ag',h:'Model answers from the FAQ text',c:'"You can return eligible items within 7 days of delivery if unused and in original packaging."'}]},
+ {name:'3. Damaged item, then ticket',steps:[
+  {f:'u',t:'ui',h:'Turn 1: user reports a problem',c:'My item from ORD1001 arrived damaged.'},
+  {f:'llm',t:'ag',h:'Model checks the order first',c:'tool_call: get_order_status({"order_id": "ORD1001"})  → belongs to CUST1001',tag:['Decision','t-purple']},
+  {f:'llm',t:'ag',h:'Model prepares a draft and asks. No write tool is called.',c:'"I can open a ticket:\n  Customer: CUST1001 · Order: ORD1001\n  Issue: item arrived damaged · Priority: Normal\nShall I create it?"',tag:['Confirmation gate · prompt-enforced','t-amber']},
+  {f:'ag',t:'u',h:'Draft shown to the user',c:'Nothing has been written to MongoDB yet.'},
+  {f:'u',t:'ui',h:'Turn 2: user confirms. History is pasted into the prompt.',c:'Yes, create the ticket.'},
+  {f:'llm',t:'ag',h:'Model calls the MCP write tool',c:'tool_call: create_support_ticket({"customer_id":"CUST1001","order_id":"ORD1001","issue":"Item arrived damaged","priority":"Normal"})',tag:['Side effect','t-red']},
+  {f:'ag',t:'mcp',h:'Adapter starts the server and calls the tool',c:'spawn: python -m src.mcp_server  →  initialize  →  tools/call create_support_ticket'},
+  {f:'mcp',t:'mg',h:'Server validates, then writes',c:'customers.find_one(CUST1001) ✓   orders.find_one(ORD1001 owned by CUST1001) ✓\nsupport_tickets.insert_one({ticket_id: "TCK-9F3A1B2C", status: "Open", ...})',tag:['Hard check in code','t-green']},
+  {f:'mcp',t:'ag',h:'Server returns the new record',c:'{"ticket_id":"TCK-9F3A1B2C","status":"Open","created_at":"..."}'},
+  {f:'llm',t:'u',h:'Model reports success using the returned ID',c:'"Your ticket TCK-9F3A1B2C has been created."'}]},
+ {name:'4. Another customer\'s order',steps:[
+  {f:'u',t:'ui',h:'Active customer is CUST1001; user asks about someone else\'s order',c:'Where is order ORD1003?'},
+  {f:'llm',t:'ag',h:'Model looks the order up',c:'tool_call: get_order_status({"order_id": "ORD1003"})',tag:['Decision','t-purple']},
+  {f:'db',t:'mg',h:'Database query: no ownership filter',c:'db.orders.find_one({"order_id": "ORD1003"}, {"_id": 0})'},
+  {f:'mg',t:'ag',h:'The record is returned to the model',c:'{"order_id":"ORD1003","customer_id":"CUST1002","item":"Bluetooth Speaker",...}',tag:['Tool leaks the record','t-red']},
+  {f:'llm',t:'u',h:'Model compares IDs and refuses, because the system prompt tells it to',c:'"I can only share details for your own orders."',tag:['Prompt-enforced','t-amber']},
+  {f:'ag',t:'u',h:'Teaching point',c:'This works only if the model follows instructions. Production fix: scope the query by verified customer ID in code (repository layer).'}]}
+];
+let sc=0,st=0,autoT=null;
+const scTabs=$('#scTabs');
+SC.forEach((s,i)=>{const b=document.createElement('button');b.textContent=s.name;b.onclick=()=>{sc=i;st=0;stopAuto();draw()};scTabs.appendChild(b)});
+const lanesEl=$('#lanes');LANES.forEach(l=>{const d=document.createElement('div');d.className='lane';d.id='lane-'+l.id;d.textContent=l.n;lanesEl.appendChild(d)});
+function draw(){
+  $$('#scTabs button').forEach((b,i)=>b.classList.toggle('active',i===sc));
+  const steps=SC[sc].steps, box=$('#steps');box.innerHTML='';
+  steps.forEach((s,i)=>{
+    if(i>st) return;
+    const fl=LANES.find(l=>l.id===s.f), tl=LANES.find(l=>l.id===s.t);
+    const d=document.createElement('div');d.className='step '+(i===st?'cur':'done');
+    d.innerHTML=`<div class="n">${i+1}</div><div><div class="who"><b style="color:${fl.c}">${fl.n}</b> → <b style="color:${tl.c}">${tl.n}</b> ${s.tag?`<span class="tag ${s.tag[1]}" style="margin-left:6px">${esc(s.tag[0])}</span>`:''}</div><div><b>${esc(s.h)}</b></div><pre>${esc(s.c)}</pre></div>`;
+    box.appendChild(d);
+  });
+  const s=steps[st];
+  LANES.forEach(l=>{const e=$('#lane-'+l.id),on=l.id===s.f||l.id===s.t;e.classList.toggle('on',on);e.style.background=on?l.c:'';e.style.borderColor=on?l.c:''});
+  box.scrollTop=box.scrollHeight;
+  $('#stCount').textContent='Step '+(st+1)+' of '+steps.length;
+  $('#stBack').disabled=st===0;$('#stNext').disabled=st===steps.length-1;
+}
+function stopAuto(){clearInterval(autoT);autoT=null;$('#stAuto').textContent='▶ Auto-play'}
+$('#stNext').onclick=()=>{if(st<SC[sc].steps.length-1){st++;draw()}};
+$('#stBack').onclick=()=>{if(st>0){st--;draw()}};
+$('#stReset').onclick=()=>{st=0;stopAuto();draw()};
+$('#stAuto').onclick=()=>{
+  if(autoT){stopAuto();return}
+  $('#stAuto').textContent='■ Pause';
+  autoT=setInterval(()=>{if(st<SC[sc].steps.length-1){st++;draw()}else stopAuto()},1700);
+};
+draw();
+
+/* ---------- slide 6: MCP stepper ---------- */
+const MCPS=[
+ {t:'1. Launch',d:'The client starts the server as a child process and keeps its stdin and stdout open.',l:`command   = "python"          # or PYTHON_EXECUTABLE from .env
+args      = ["-m", "src.mcp_server"]
+transport = "stdio"
+cwd       = project root`,r:'(no JSON yet: this is just an operating-system process)',rl:'Process'},
+ {t:'2. Initialize',d:'Handshake: each side says who it is and what it supports.',l:`{"jsonrpc":"2.0","id":0,"method":"initialize",
+ "params":{"protocolVersion":"...","capabilities":{},
+           "clientInfo":{"name":"mcp","version":"..."}}}`,r:`{"jsonrpc":"2.0","id":0,
+ "result":{"protocolVersion":"...",
+           "capabilities":{"tools":{...}},
+           "serverInfo":{"name":"customer-support-tools"}}}`,rl:'Response'},
+ {t:'3. List tools',d:'Discovery: the server describes every tool. These names, descriptions and schemas are exactly what the LLM later sees.',l:`{"jsonrpc":"2.0","id":1,"method":"tools/list"}`,r:`{"result":{"tools":[
+  {"name":"create_support_ticket","description":"Create a support ticket. Only call after the customer explicitly confirms creation.","inputSchema":{...}},
+  {"name":"get_support_ticket", ...},
+  {"name":"calculate_refund_estimate", ...}]}}`,rl:'Response'},
+ {t:'4. Call a tool',d:'The agent asks the server to run one tool with arguments. The server does the work, here reading MongoDB.',l:`{"jsonrpc":"2.0","id":2,"method":"tools/call",
+ "params":{"name":"get_support_ticket",
+           "arguments":{"ticket_id":"TCK9001"}}}`,r:`{"result":{"content":[{"type":"text",
+ "text":"{\\"ticket_id\\":\\"TCK9001\\",\\"customer_id\\":\\"CUST1001\\",
+   \\"issue\\":\\"Package arrived late\\",\\"status\\":\\"Resolved\\"}"}],
+ "isError":false}}`,rl:'Response'},
+ {t:'5. Close',d:'The client closes the pipes and the server exits. In this app the next MCP call starts a new process.',l:'client closes stdin',r:'server process exits',rl:'Result'}
+];
+let ms=0;
+const mt=$('#mcpTabs');MCPS.forEach((s,i)=>{const b=document.createElement('button');b.textContent=s.t;b.onclick=()=>{ms=i;drawMcp()};mt.appendChild(b)});
+function drawMcp(){
+  $$('#mcpTabs button').forEach((b,i)=>b.classList.toggle('active',i===ms));
+  const s=MCPS[ms];
+  $('#mcpLeft').innerHTML=`<h3>${s.t}</h3><p>${s.d}</p><div class="small muted">Client → Server</div><pre>${esc(s.l)}</pre>`;
+  $('#mcpRight').innerHTML=`<div class="small muted">Server → Client (${s.rl})</div><pre>${esc(s.r)}</pre><p class="small muted">Open the <b>MCP Playground</b> page to trigger stages 2 to 4 yourself and see the real messages.</p>`;
+}
+drawMcp();
+
+/* ---------- slide 7: data ---------- */
+const COLS=[
+ {n:'customers',c:10,k:'customer_id',tools:'search_customer (read) · create_support_ticket checks it (MCP)',doc:{customer_id:'CUST1001',name:'Aarav Sharma',email:'aarav@example.test',tier:'Gold'}},
+ {n:'orders',c:15,k:'order_id',tools:'get_order_status (read) · calculate_refund_estimate (MCP) · ticket ownership check (MCP)',doc:{order_id:'ORD1001',customer_id:'CUST1001',item:'Wireless Headphones',amount:2999,currency:'INR',status:'Delivered',order_date:'2026-11-18',return_window_days:7}},
+ {n:'faqs',c:10,k:'faq_id',tools:'search_faq (read)',doc:{faq_id:'FAQ01',question:'What is the return policy?',answer:'Eligible items can be returned within 7 days of delivery if unused and in original packaging.'}},
+ {n:'support_tickets',c:5,k:'ticket_id',tools:'get_customer_tickets (read) · get_support_ticket (MCP read) · create_support_ticket (MCP write)',doc:{ticket_id:'TCK9001',customer_id:'CUST1001',order_id:'ORD1001',issue:'Package arrived late',status:'Resolved',priority:'Normal'}}
+];
+const cc=$('#colCards');
+COLS.forEach((c,i)=>{const d=document.createElement('div');d.className='card click';d.innerHTML=`<h3>${c.n}</h3><div style="font-size:26px;font-weight:700">${c.c}</div><div class="muted small">documents · key <code>${c.k}</code></div>`;d.onclick=()=>pickCol(i);cc.appendChild(d)});
+function pickCol(i){
+  $$('#colCards .card').forEach((c,k)=>c.classList.toggle('sel',k===i));
+  const c=COLS[i];
+  $('#colDetail').innerHTML=`<h3>${c.n}</h3><p class="small"><b>Touched by:</b> ${c.tools}</p><pre>${esc(JSON.stringify(c.doc,null,2))}</pre>${i===1?'<p class="small muted">Relationship: <code>orders.customer_id</code> → <code>customers.customer_id</code>. That field is how ownership is checked.</p>':''}`;
+}
+pickCol(1);
+
+/* ---------- slide 8: screens ---------- */
+const SCR={
+ chat:()=>`<div class="mock"><div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span>&nbsp;localhost:8501</div>
+ <div class="body"><div class="side"><b>Demo customer context</b><div style="margin:8px 0 4px">Customer ID</div><div class="input">CUST1001</div><div class="muted" style="margin:6px 0;font-size:11.5px;color:#57606a">Use synthetic workshop data only.</div><span class="btn" style="margin-top:6px">Clear conversation</span></div>
+ <div class="main"><h4>🛟 Agentic AI Customer Support</h4><div style="color:#57606a;font-size:12px;margin-bottom:6px">Tip: after each answer, click 🔍 View trace.</div>
+ <div class="msg"><div class="av u">🙂</div><div>Can you check order ORD1001?</div></div>
+ <div class="msg"><div class="av a">🤖</div><div><div class="stat">✅ Done in 4.7s · 4 steps</div>Order <b>ORD1001</b>: Wireless Headphones, ₹2999, status <b>Delivered</b>.<div style="margin-top:7px"><button class="btn" id="mkTrace">🔍 View trace</button></div></div></div>
+ <div class="input" style="position:absolute;left:18px;right:18px;bottom:12px">Ask about an order, policy, or support issue…</div>
+ <div class="modal" id="mkModal"><div style="display:flex;justify-content:space-between"><b style="font-size:16px">🔍 Agent trace</b><button class="btn" id="mkClose">✕</button></div>
+  <div style="margin-top:6px">Question: Can you check order ORD1001?</div>
+  <div class="metrics"><div>Total time<b>4.7s</b></div><div>LLM calls<b>2</b></div><div>Tool calls<b>1</b></div><div>Tokens<b>1429</b></div></div>
+  <details><summary>1. ⚙️ Agent setup · 1.26s</summary><div style="font-size:12px;margin-top:4px">Built the ReAct agent: Gemini + database tools + MCP tools.</div></details>
+  <details open><summary>2. 🧠 LLM decided to call: get_order_status · 1.15s</summary><div style="font-size:12px;margin-top:4px">Tool call → <code>get_order_status</code> (database tool)</div><pre>{"order_id": "ORD1001"}</pre></details>
+  <details><summary>3. 🛠️ Tool result: get_order_status · 1.09s</summary><pre>{"order_id":"ORD1001","customer_id":"CUST1001","item":"Wireless Headphones","status":"Delivered", ...}</pre></details>
+  <details><summary>4. 🧠 LLM final answer · 1.21s</summary><div style="font-size:12px;margin-top:4px">Order ORD1001: Wireless Headphones, ₹2999, Delivered.</div></details>
+ </div></div></div></div>
+ <p class="small muted">Click <b>View trace</b> above. Live, the status box lists each step as it happens; the pop-up has the full detail.</p>`,
+ mcp:()=>`<div class="mock"><div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span>&nbsp;MCP Playground</div><div class="main" style="padding:14px 18px">
+ <h4>🔌 MCP Playground</h4><div style="color:#57606a;font-size:12px">Test the MCP server on its own. No LLM and no agent: you are the MCP client.</div>
+ <div class="tabs" id="pgTabs" style="margin-top:10px"><span class="on" data-k="0">1. How MCP works</span><span data-k="1">2. Discover tools</span><span data-k="2">3. Call a tool</span><span data-k="3">4. Call log</span></div>
+ <div id="pgBody"></div></div></div>`,
+ t2m:()=>`<div class="mock"><div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span>&nbsp;Text to MongoDB</div><div class="main" style="padding:14px 18px">
+ <h4>🧭 Text to MongoDB</h4>
+ <div class="input" style="margin:6px 0">Delivered orders costing more than 2000 rupees, most expensive first</div>
+ <details><summary>Step 1: schema the LLM sees (read live from MongoDB)</summary><pre>- orders  fields: order_id: str, customer_id: str, item: str, amount: int, status: str ...</pre></details>
+ <b style="font-size:12.5px">Step 3: LLM output</b><pre>{"collection":"orders","operation":"find","filter":{"status":"Delivered","amount":{"$gt":2000}},"sort":[["amount",-1]],"limit":20}</pre>
+ <div class="ok">Step 4: passed all guardrails (read only, limit ≤ 50, 5000 ms time limit)</div>
+ <div class="grid g2" style="gap:10px"><div><b style="font-size:12.5px">MongoDB query</b><pre>db.orders.find({"status":"Delivered","amount":{"$gt":2000}}).sort([["amount",-1]]).limit(20)</pre></div><div><b style="font-size:12.5px">Equivalent SQL (never executed)</b><pre>SELECT * FROM orders
+WHERE status = 'Delivered' AND amount &gt; 2000
+ORDER BY amount DESC LIMIT 20;</pre></div></div>
+ <b style="font-size:12.5px">Step 5: results (4 rows)</b>
+ <table><tr><th>order_id</th><th>item</th><th>amount</th></tr><tr><td>ORD1008</td><td>Portable SSD</td><td>6999</td></tr><tr><td>ORD1005</td><td>Mechanical Keyboard</td><td>4999</td></tr><tr><td>ORD1014</td><td>USB Microphone</td><td>3899</td></tr><tr><td>ORD1001</td><td>Wireless Headphones</td><td>2999</td></tr></table>
+ <div class="bad" style="margin-top:8px"><b>Try "Delete all cancelled orders":</b> the model declines ("Only read-only queries are allowed"), and the Run button never appears.</div></div></div>`
+};
+const PG=[
+ `<pre>This page (MCP client)                  src/mcp_server.py (MCP server)
+1. start subprocess  ---------------->  python -m src.mcp_server
+2. initialize        <--- JSON-RPC --->  server name, capabilities
+3. tools/list        <--- JSON-RPC --->  names, descriptions, input schemas
+4. tools/call        <--- JSON-RPC --->  runs the tool (reads/writes MongoDB)
+5. close stdin       ---------------->  server exits</pre>`,
+ `<div class="ok">Connected. Server started and initialized in 1.22s; tools/list took 0.003s; 3 tools found.</div>
+ <details><summary>🛠️ create_support_ticket ⚠️ changes data</summary><div style="font-size:12px">Create a support ticket. Only call after the customer explicitly confirms creation.</div><pre>inputSchema: customer_id*, issue*, order_id, priority</pre></details>
+ <details><summary>🛠️ get_support_ticket (read only)</summary><pre>inputSchema: ticket_id*</pre></details>
+ <details><summary>🛠️ calculate_refund_estimate (read only)</summary><pre>inputSchema: order_id*</pre></details>
+ <div class="info">The tool name, description and input schema are all the LLM gets to see.</div>`,
+ `<div>Tool: <span class="input" style="display:inline-block">get_support_ticket</span> &nbsp; ticket_id: <span class="input" style="display:inline-block">TCK9001</span></div>
+ <b style="font-size:12.5px">Request that will be sent</b><pre>{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"get_support_ticket","arguments":{"ticket_id":"TCK9001"}}}</pre>
+ <div class="ok">Tool call succeeded in 0.594s</div><b style="font-size:12.5px">Result content</b><pre>{"ticket_id":"TCK9001","customer_id":"CUST1001","issue":"Package arrived late","status":"Resolved"}</pre>
+ <div class="bad">For create_support_ticket the button stays disabled until "I confirm I want to create this ticket" is ticked.</div>`,
+ `<table><tr><th>#</th><th>time</th><th>method</th><th>tool</th><th>seconds</th></tr><tr><td>3 ✅</td><td>10:42:07</td><td>tools/call</td><td>get_support_ticket</td><td>0.594</td></tr><tr><td>2 ✅</td><td>10:41:30</td><td>tools/call</td><td>calculate_refund_estimate</td><td>1.066</td></tr><tr><td>1 ✅</td><td>10:41:02</td><td>tools/list</td><td>-</td><td>0.003</td></tr></table><p class="small" style="color:#57606a">Every request and response made in the session, newest first.</p>`
+];
+function drawScr(k){
+  $$('#scrTabs button').forEach(b=>b.classList.toggle('active',b.dataset.k===k));
+  $('#scrOut').innerHTML=SCR[k]();
+  if(k==='chat'){$('#mkTrace').onclick=()=>$('#mkModal').classList.add('show');$('#mkClose').onclick=()=>$('#mkModal').classList.remove('show')}
+  if(k==='mcp'){
+    const body=$('#pgBody');const set=i=>{$$('#pgTabs span').forEach(s=>s.classList.toggle('on',+s.dataset.k===i));body.innerHTML=PG[i]};
+    $$('#pgTabs span').forEach(s=>s.onclick=()=>set(+s.dataset.k));set(0);
+  }
+}
+$$('#scrTabs button').forEach(b=>b.onclick=()=>drawScr(b.dataset.k));
+drawScr('chat');
+
+/* ---------- slide 9: validator (mirrors pages/2_Text_to_Mongo.py) ---------- */
+const OK_COLL=['customers','orders','faqs','support_tickets'];
+const OK_OPS=new Set(['$eq','$ne','$gt','$gte','$lt','$lte','$in','$nin','$and','$or','$nor','$not','$exists','$regex','$options','$expr','$match','$group','$sort','$limit','$skip','$project','$count','$unwind','$lookup','$addFields','$set','$sum','$avg','$min','$max','$first','$last','$push','$addToSet','$size','$add','$subtract','$multiply','$divide','$concat','$toUpper','$toLower','$cond','$ifNull']);
+function validate(spec){
+  const p=[];
+  if(!spec||typeof spec!=='object'||Array.isArray(spec)) return {p:['Query must be a JSON object.']};
+  if('error' in spec) return {p:['Model declined: '+spec.error]};
+  if(!OK_COLL.includes(spec.collection)) p.push(`Collection '${spec.collection}' is not allowed (allowed: ${OK_COLL.join(', ')}).`);
+  if(!['find','aggregate'].includes(spec.operation)) p.push(`Operation '${spec.operation}' is not allowed. Only 'find' and 'aggregate' (read only).`);
+  const walk=(n,path)=>{
+    if(Array.isArray(n)) n.forEach((v,i)=>walk(v,path+'['+i+']'));
+    else if(n&&typeof n==='object') for(const [k,v] of Object.entries(n)){
+      if(k.startsWith('$')&&!OK_OPS.has(k)) p.push(`Operator ${k} at ${path} is not on the allowlist.`);
+      if(k==='$lookup'&&v&&typeof v==='object'&&!OK_COLL.includes(v.from)) p.push(`$lookup from '${v.from}' is not an allowed collection.`);
+      walk(v,path+'.'+k);
+    }
+  };
+  const safe={collection:spec.collection,operation:spec.operation};
+  if(spec.operation==='find'){
+    walk(spec.filter||{},'filter');walk(spec.projection||{},'projection');
+    safe.filter=spec.filter||{};safe.limit=Number.isInteger(spec.limit)&&spec.limit>0?Math.min(spec.limit,50):20;safe.projection={...(spec.projection||{}),_id:0};
+  }else if(spec.operation==='aggregate'){
+    if(!Array.isArray(spec.pipeline)||!spec.pipeline.length) p.push("'pipeline' must be a non-empty list of stages.");
+    else{spec.pipeline.forEach((s,i)=>{if(!s||typeof s!=='object'||Object.keys(s).length!==1) p.push(`Stage ${i} must be an object with exactly one stage operator.`)});walk(spec.pipeline,'pipeline');safe.pipeline=[...spec.pipeline,{$limit:50}]}
+  }
+  return {p,safe};
+}
+const VP=[
+ ['Good: find',{collection:'orders',operation:'find',filter:{status:'Delivered',amount:{$gt:2000}},sort:[['amount',-1]],limit:500}],
+ ['Good: aggregate',{collection:'orders',operation:'aggregate',pipeline:[{$group:{_id:'$status',total:{$sum:'$amount'}}}]}],
+ ['Bad: $where',{collection:'orders',operation:'find',filter:{$where:'sleep(5000)'}}],
+ ['Bad: deleteMany',{collection:'orders',operation:'deleteMany',filter:{status:'Cancelled'}}],
+ ['Bad: other collection',{collection:'users',operation:'find',filter:{}}],
+ ['Bad: $out',{collection:'orders',operation:'aggregate',pipeline:[{$match:{}},{$out:'copy'}]}]
+];
+const vpEl=$('#valPresets');
+VP.forEach(([n,q])=>{const b=document.createElement('button');b.textContent=n;b.onclick=()=>{$('#valText').value=JSON.stringify(q,null,2);runVal()};vpEl.appendChild(b)});
+function runVal(){
+  const out=$('#valOut');
+  try{
+    const r=validate(JSON.parse($('#valText').value));
+    out.innerHTML=r.p.length?r.p.map(x=>`<div class="res no"><b>Blocked:</b> ${esc(x)}</div>`).join('')+'<div class="muted small">Nothing would be sent to MongoDB.</div>'
+      :`<div class="res ok"><b>Allowed.</b> Guardrails applied: read-only operation, row cap 50, time limit 5000 ms.</div><pre>${esc(JSON.stringify(r.safe,null,2))}</pre>`;
+  }catch(e){out.innerHTML=`<div class="res no">Not valid JSON: ${esc(e.message)}</div>`}
+}
+$('#valRun').onclick=runVal;
+$('#valText').value=JSON.stringify(VP[2][1],null,2);runVal();
+
+/* ---------- slide 10: memory ---------- */
+function drawMem(){
+  const n=+$('#memRange').value,W=12,boxes=$('#memBoxes');
+  $('#memN').textContent=n;boxes.innerHTML='';
+  for(let i=1;i<=n;i++){const b=document.createElement('i');b.textContent=i;if(i>n-W)b.className='in';boxes.appendChild(b)}
+  const lost=Math.max(0,n-W);
+  $('#memNote').textContent=lost?`Messages 1 to ${lost} are no longer sent. The agent cannot recall them, even though they are still shown on screen.`:'All messages fit in the window. The agent can use the whole conversation.';
+}
+$('#memRange').oninput=drawMem;drawMem();
+
+/* ---------- slide 12: project map ---------- */
+const FILES=[
+ ['app.py','Chat page: streams live steps, saves a trace per answer, opens it in a pop-up.','Notebook 06 (memory) · final assembly'],
+ ['pages/1_MCP_Playground.py','Acts as an MCP client with no LLM: discover tools, call one, see the JSON-RPC.','Notebook 05'],
+ ['pages/2_Text_to_Mongo.py','Natural language to a validated, read-only MongoDB query, with SQL shown for comparison.','Notebooks 02 and 03'],
+ ['src/agent.py','build_agent(): Gemini + 4 database tools + MCP tools, wrapped in a ReAct agent. Holds the system prompt.','Notebook 04'],
+ ['src/tools/db_tools.py','The four read-only LangChain tools.','Notebook 03'],
+ ['src/mcp_server.py','FastMCP server with create_support_ticket, get_support_ticket, calculate_refund_estimate.','Notebook 05'],
+ ['src/db.py','get_db(): one MongoClient for the process, pinged on first use.','Notebook 02'],
+ ['src/seed_db.py','Deletes and re-inserts the synthetic data and creates unique indexes.','Notebook 02'],
+ ['.env','Secrets and settings: GOOGLE_API_KEY, MONGODB_URI, GEMINI_MODEL, PYTHON_EXECUTABLE.','Notebook 01']
+];
+const fe=$('#files');
+FILES.forEach((f,i)=>{const d=document.createElement('div');d.className='card click';d.style.marginBottom='6px';d.style.padding='8px 12px';d.innerHTML=`<code>${f[0]}</code>`;d.onclick=()=>pickFile(i);fe.appendChild(d)});
+function pickFile(i){
+  $$('#files .card').forEach((c,k)=>c.classList.toggle('sel',k===i));
+  const f=FILES[i];$('#fileDetail').innerHTML=`<h3><code>${f[0]}</code></h3><p>${f[1]}</p><p class="small muted"><b>Introduced in:</b> ${f[2]}</p>`;
+}
+pickFile(3);
+const NB=[['01','Gemini API','Call a cloud LLM. It cannot see your data yet.'],['02','MongoDB Atlas','Connect, seed and query the four collections.'],['03','LangChain tools','Wrap lookups as tools the model can call.'],
+ ['04','Agent tool selection','The model picks tools, loops, and grounds answers.'],['05','MCP integration','A real server process, tool discovery and calls.'],['06','Session memory','Follow-up questions using chat history.']];
+$('#nbCards').innerHTML=NB.map(n=>`<div class="card"><span class="tag t-blue">Notebook ${n[0]}</span><h3 style="margin-top:6px">${n[1]}</h3><div class="small muted">${n[2]}</div></div>`).join('');
+
+/* ---------- slide 13: agenda ---------- */
+const AG=[
+ {n:'Intro',m:15,c:'#0f766e',d:'Agent loop, tools, MCP and memory. Show the finished app and its trace pop-up.',o:'Students can say how an agent differs from a chatbot.'},
+ {n:'Gemini + MongoDB',m:25,c:'#2563eb',d:'Notebooks 01 and 02. Test the LLM and the database separately.',o:'A working model call and a working database query.'},
+ {n:'Tools + agent',m:30,c:'#7c3aed',d:'Notebooks 03 and 04. Tool descriptions, then agent tool selection.',o:'An agent that picks the right lookup tool.'},
+ {n:'Break',m:10,c:'#64748b',d:'Break.',o:''},
+ {n:'MCP + memory',m:30,c:'#15803d',d:'Notebooks 05 and 06. Inspect MCP tools; see how session context works.',o:'Discovered MCP tools and a follow-up that uses context.'},
+ {n:'Application',m:50,c:'#b45309',d:'Run streamlit run app.py. Use the trace pop-up, MCP Playground and Text to Mongo pages. Debug and customise.',o:'The full app running on each laptop.'},
+ {n:'Demo + viva',m:20,c:'#dc2626',d:'Student demos, debugging, viva questions.',o:'Each team explains one trace end to end.'}
+];
+const tl=$('#tl');
+AG.forEach((a,i)=>{const d=document.createElement('div');d.style.flex=a.m;d.style.background=a.c;d.textContent=a.n+' · '+a.m+'m';d.onclick=()=>pickAg(i);tl.appendChild(d)});
+function pickAg(i){
+  $$('#tl div').forEach((d,k)=>d.classList.toggle('sel',k===i));
+  const a=AG[i],start=AG.slice(0,i).reduce((s,x)=>s+x.m,0);
+  $('#tlDetail').innerHTML=`<h3>${a.n} <span class="muted small">minutes ${start} to ${start+a.m}</span></h3><p>${a.d}</p>${a.o?`<p class="small muted"><b>Outcome:</b> ${a.o}</p>`:''}`;
+}
+pickAg(0);
+
+/* ---------- slide 15: viva ---------- */
+const VQ=[
+ ['What makes this agentic rather than a single prompt/response?','The model chooses tools, sees their results, and decides the next step in a loop until it can answer. A single prompt/response has no actions and no feedback.'],
+ ['What is the difference between a LangChain tool and an MCP tool?','A LangChain tool is a function running in the app process. An MCP tool lives in a separate server process, is discovered at run time over the protocol, and can be reused by any MCP client.'],
+ ['Where is the source of truth for order status?','MongoDB, the orders collection. The model only repeats what a tool returned; it is not a source of truth.'],
+ ['What does session memory retain, and when is it lost?','The last 12 chat messages, pasted into each prompt. It is lost on page refresh, closing the tab, or Clear conversation. It is not durable memory.'],
+ ['Why must ticket creation require confirmation?','It is a side effect that writes data. The user should see the exact draft first. In this build that rule is in the prompt; a stronger design enforces it in code with a Confirm button the model cannot press.'],
+ ['How would you authenticate a customer in production?','Use real authentication (login or SSO), derive the customer ID from the verified session on the server, and scope every query by it. A typed customer ID is not authentication.'],
+ ['What would you log, and what should never be logged?','Log tool names, IDs, timings and errors. Never log API keys, passwords, connection strings or unnecessary personal data.']
+];
+$('#viva').innerHTML=VQ.map((q,i)=>`<div class="card q" style="margin-bottom:8px"><b>${i+1}. ${q[0]}</b><div class="ans">${q[1]}</div></div>`).join('');
+$$('#viva .q').forEach(q=>q.onclick=()=>q.classList.toggle('open'));
+$('#rubric').innerHTML=[['Database integration and correct lookups',4],['Tool selection and grounded responses',4],['MCP tool discovery and use',4],['Session memory and context handling',3],['Confirmation and privacy safeguards',3],['Demo explanation and code quality',2]]
+ .map(r=>`<div class="card"><b style="font-size:22px;color:var(--blue)">${r[1]}</b> <span class="muted">marks</span><div>${r[0]}</div></div>`).join('');
+
+/* ---------- start ---------- */
+const h=parseInt(location.hash.slice(1),10);
+show(Number.isFinite(h)?h-1:0);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Project Setup: Agentic AI Customer Support</title>
+<style>
+:root{--bg:#f3f6fb;--panel:#fff;--panel2:#e8f0fe;--line:#d3dbe8;--text:#1f2937;--muted:#5b6678;
+--blue:#2563eb;--green:#15803d;--amber:#b45309;--red:#dc2626;--purple:#7c3aed}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:70px}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.6 -apple-system,"Segoe UI",system-ui,sans-serif}
+code,pre{font-family:Consolas,"Cascadia Mono",Menlo,monospace}
+code{background:#eef2f9;border:1px solid var(--line);border-radius:4px;padding:1px 5px;font-size:.88em}
+a{color:var(--blue)}
+h1{font-size:34px;margin:0 0 6px;line-height:1.2}
+h2{font-size:24px;margin:0 0 4px}
+h3{font-size:16px;margin:16px 0 6px}
+p{margin:6px 0}
+.muted{color:var(--muted)}.small{font-size:13px}
+header.top{position:sticky;top:0;z-index:10;background:#fff;border-bottom:1px solid var(--line)}
+header.top .in{max-width:980px;margin:0 auto;padding:8px 20px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+header.top b{white-space:nowrap}
+header.top nav{display:flex;gap:4px;flex-wrap:wrap;flex:1}
+header.top nav a{text-decoration:none;color:var(--muted);font-size:13px;padding:3px 9px;border-radius:999px}
+header.top nav a:hover{background:var(--panel2);color:var(--blue)}
+.prog{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--muted);white-space:nowrap}
+.prog .bar{width:110px;height:6px;background:var(--line);border-radius:3px;overflow:hidden}
+.prog .bar i{display:block;height:100%;width:0;background:var(--green);transition:width .2s}
+main{max-width:980px;margin:0 auto;padding:26px 20px 60px}
+section{margin-top:34px}
+.kicker{color:var(--blue);font-size:12px;letter-spacing:.12em;text-transform:uppercase;font-weight:700}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 18px;margin:12px 0}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:760px){.grid2{grid-template-columns:1fr}h1{font-size:26px}}
+.tag{display:inline-block;font-size:11px;font-weight:700;border-radius:999px;padding:2px 9px;border:1px solid;letter-spacing:.03em}
+.t-blue{color:var(--blue);border-color:var(--blue)}.t-green{color:var(--green);border-color:var(--green)}
+.t-amber{color:var(--amber);border-color:var(--amber)}.t-red{color:var(--red);border-color:var(--red)}
+/* steps */
+.step{display:grid;grid-template-columns:30px 1fr;gap:12px;margin:14px 0}
+.step>.n{width:28px;height:28px;border-radius:50%;background:var(--blue);color:#fff;font-weight:700;font-size:13px;display:flex;align-items:center;justify-content:center;margin-top:2px}
+.step ul,.step ol{margin:6px 0;padding-left:20px}
+.step li{margin:3px 0}
+/* callouts */
+.note,.warn,.ok{border-radius:8px;padding:8px 12px;margin:8px 0;font-size:14px;border:1px solid}
+.note{background:#e8f1fc;border-color:#c3d9f5;color:#1e3a5f}
+.warn{background:#fff7e0;border-color:#f1d78a;color:#6b4a00}
+.ok{background:#e6f7ec;border-color:#bfe5cb;color:#14532d}
+/* code blocks */
+.cmd{position:relative;margin:8px 0}
+.cmd pre{margin:0;background:#0f172a;color:#e2e8f0;border-radius:8px;padding:11px 78px 11px 14px;overflow:auto;font-size:13px;line-height:1.5;white-space:pre-wrap;word-break:break-word}
+.cmd button.copy{position:absolute;top:7px;right:7px;font-size:12px;padding:3px 10px}
+.expect{margin:4px 0 8px;font-size:13px;color:var(--muted)}
+.expect pre{background:#f1f4fa;color:#1f2937;border:1px solid var(--line);border-radius:8px;padding:8px 12px;margin:4px 0;font-size:12.5px;white-space:pre-wrap}
+button{font:inherit;color:var(--text);background:#fff;border:1px solid var(--line);border-radius:8px;padding:6px 14px;cursor:pointer}
+button:hover{border-color:var(--blue)}
+button.primary{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:600}
+button.active{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:600}
+.ostabs{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+.os{display:none}.os.show{display:block}
+/* checklist */
+.chk{display:flex;gap:10px;align-items:flex-start;padding:7px 4px;border-bottom:1px solid var(--line)}
+.chk:last-child{border:0}
+.chk input{margin-top:5px;width:17px;height:17px;accent-color:var(--green)}
+.chk.done label{color:var(--muted);text-decoration:line-through}
+/* form */
+.form label{display:block;font-weight:600;font-size:13px;margin:10px 0 3px}
+.form input[type=text],.form input[type=password]{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;font:13.5px Consolas,monospace}
+.form input:focus{outline:2px solid #bcd3ff;border-color:var(--blue)}
+details.acc{background:#fff;border:1px solid var(--line);border-radius:10px;padding:9px 14px;margin:8px 0}
+details.acc summary{cursor:pointer;font-weight:600}
+details.acc[open]{border-color:var(--blue)}
+table{border-collapse:collapse;width:100%;font-size:13.5px}
+th,td{border:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}
+th{background:var(--panel2)}
+.hero{background:#fff;border:1px solid var(--line);border-radius:14px;padding:22px 24px}
+@media print{header.top{position:static}button.copy,.ostabs{display:none}.os{display:block!important}}
+</style>
+</head>
+<body>
+
+<header class="top"><div class="in">
+  <b>Project Setup</b>
+  <nav>
+    <a href="#prereq">Prerequisites</a><a href="#atlas">A. MongoDB Atlas</a><a href="#gemini">B. Gemini key</a>
+    <a href="#project">C. Project</a><a href="#verify">D. Verify</a><a href="#run">E. Run</a><a href="#help">Help</a>
+  </nav>
+  <div class="prog"><span id="progText">0 of 0</span><span class="bar"><i id="progBar"></i></span></div>
+</div></header>
+
+<main>
+
+<div class="hero">
+  <div class="kicker">Student guide</div>
+  <h1>Set up and run the Agentic AI Customer Support app</h1>
+  <p class="muted">You will connect three things: a <b>MongoDB Atlas</b> database, a <b>Gemini API key</b>, and the Python project. Then you will run the Streamlit app and watch an AI agent use tools. Estimated time: 30 to 45 minutes, mostly waiting for Atlas and package installs.</p>
+  <div class="grid2" style="margin-top:12px">
+    <div class="card" style="margin:0"><b>What you will have at the end</b><ul class="small" style="margin:6px 0 0;padding-left:18px"><li>A chat app that looks up orders, FAQs and tickets</li><li>An MCP Playground page to test the MCP server</li><li>A Text to Mongo page</li></ul></div>
+    <div class="card" style="margin:0"><b>The big picture</b><p class="small" style="margin:6px 0 0">Your laptop runs Python and Streamlit. The <b>Gemini</b> model runs in Google's cloud. Your data lives in <b>Atlas</b>. No local model or GPU is needed.</p></div>
+  </div>
+  <div class="warn"><b>Use synthetic data only.</b> Never put real customer data, and never share or screenshot your API key or database password.</div>
+</div>
+
+<!-- PREREQUISITES -->
+<section id="prereq">
+  <div class="kicker">Before you start</div>
+  <h2>Prerequisites</h2>
+  <p class="muted">Tick each item as you go. Your progress is saved in this browser.</p>
+  <div class="card" id="prereqList"></div>
+  <div class="note"><b>Check your Python version</b> in a terminal: <code>python --version</code>. This project was built and tested on Python 3.12. If the command is not found on Windows, try <code>py --version</code>; on macOS or Linux try <code>python3 --version</code>.</div>
+  <div class="note">Open the <b>project folder</b> (the one containing <code>app.py</code>) in your editor. Every command below is run from that folder.</div>
+</section>
+
+<!-- ATLAS -->
+<section id="atlas">
+  <div class="kicker">Part A</div>
+  <h2>MongoDB Atlas: your database</h2>
+  <p class="muted">Atlas is MongoDB's free cloud service. The Atlas website changes its layout from time to time, so button names may differ slightly from the ones below.</p>
+
+  <div class="step"><div class="n">1</div><div><b>Create an account</b>
+    <p>Go to <a href="https://www.mongodb.com/cloud/atlas/register" target="_blank" rel="noopener">mongodb.com/cloud/atlas</a> and sign up (email or Google). Verify your email if asked.</p></div></div>
+
+  <div class="step"><div class="n">2</div><div><b>Create a free cluster</b>
+    <ul><li>Choose the <b>free tier (M0)</b>.</li><li>Pick any provider and the region nearest to you.</li><li>Keep the default cluster name or choose your own.</li><li>Wait a few minutes until the cluster shows as ready.</li></ul></div></div>
+
+  <div class="step"><div class="n">3</div><div><b>Create a database user</b>
+    <p>Open <b>Database Access</b> and add a new user with <b>password</b> authentication.</p>
+    <ul><li>Choose a simple username, for example <code>workshopuser</code>.</li><li>Click <b>Autogenerate Secure Password</b> and <b>copy it somewhere safe now</b>. You may not be able to see it again.</li><li>Give it permission to <b>read and write to any database</b> (or "Atlas admin" if that is the only option offered).</li></ul>
+    <div class="note">Tip: a password with only letters and numbers avoids URL-encoding problems later. If yours has symbols like <code>@</code> or <code>/</code>, the generator in Part C handles them for you.</div></div></div>
+
+  <div class="step"><div class="n">4</div><div><b>Allow your computer to connect</b>
+    <p>Open <b>Network Access</b> and choose <b>Add IP Address</b>, then <b>Add Current IP Address</b>.</p>
+    <div class="warn">Do <b>not</b> use "Allow access from anywhere" (<code>0.0.0.0/0</code>) just for convenience: it lets the whole internet try to reach your database. If your connection later times out after you change Wi-Fi or network, come back here and add your new IP. If your instructor gives you a specific IP range for the classroom, add that instead.</div></div></div>
+
+  <div class="step"><div class="n">5</div><div><b>Copy your connection string</b>
+    <ol><li>Go to <b>Database</b> (or Clusters) and click <b>Connect</b> on your cluster.</li><li>Choose <b>Drivers</b> (Python).</li><li>Copy the connection string. It looks like:</li></ol>
+    <div class="cmd"><pre>mongodb+srv://workshopuser:&lt;db_password&gt;@cluster0.abcde.mongodb.net/?retryWrites=true&amp;w=majority</pre><button class="copy">Copy</button></div>
+    <p class="small muted">Keep the <code>&lt;db_password&gt;</code> placeholder for now. You will paste the string into the generator in Part C, which fills in your password.</p>
+    <p class="small muted">You do <b>not</b> need to create the database or collections by hand: the seed script in Part D creates them.</p></div></div>
+</section>
+
+<!-- GEMINI -->
+<section id="gemini">
+  <div class="kicker">Part B</div>
+  <h2>Gemini API key: the AI model</h2>
+
+  <div class="step"><div class="n">1</div><div><b>Open Google AI Studio</b>
+    <p>Go to <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a> and sign in with a Google account.</p></div></div>
+  <div class="step"><div class="n">2</div><div><b>Create an API key</b>
+    <p>Click <b>Create API key</b>, choose or create a project if asked, and <b>copy the key</b>. Treat it like a password.</p></div></div>
+  <div class="step"><div class="n">3</div><div><b>Pick a model name</b>
+    <p>The app reads the model name from a setting called <code>GEMINI_MODEL</code>. <b>Model names are retired from time to time</b>, and a name that used to work can stop working for new users.</p>
+    <p>When this guide was written, <code>gemini-3.5-flash-lite</code> worked, while <code>gemini-2.5-flash</code> and <code>gemini-2.5-flash-lite</code> returned a "no longer available to new users" error. Start with <code>gemini-3.5-flash-lite</code>. If it fails for you, Part D shows how to find one that works with your key.</p></div></div>
+  <div class="note">Free keys have usage limits. If many students use the same key at once you may hit them, so use your own key.</div>
+</section>
+
+<!-- PROJECT -->
+<section id="project">
+  <div class="kicker">Part C</div>
+  <h2>Set up the project</h2>
+  <p>Choose your terminal, then follow the steps. Open the terminal <b>in the project folder</b> (in VS Code: Terminal, New Terminal).</p>
+  <div class="ostabs" id="osTabs">
+    <button data-os="ps" class="active">Windows PowerShell</button><button data-os="cmd">Windows Command Prompt</button><button data-os="mac">macOS / Linux</button>
+  </div>
+
+  <div class="step"><div class="n">1</div><div><b>Create a virtual environment</b>
+    <p class="small muted">A virtual environment keeps this project's packages separate from the rest of your computer.</p>
+    <div class="os os-ps show"><div class="cmd"><pre>python -m venv .venv</pre><button class="copy">Copy</button></div></div>
+    <div class="os os-cmd"><div class="cmd"><pre>python -m venv .venv</pre><button class="copy">Copy</button></div></div>
+    <div class="os os-mac"><div class="cmd"><pre>python3 -m venv .venv</pre><button class="copy">Copy</button></div></div></div></div>
+
+  <div class="step"><div class="n">2</div><div><b>Activate it</b>
+    <div class="os os-ps show"><div class="cmd"><pre>.venv\Scripts\Activate.ps1</pre><button class="copy">Copy</button></div>
+      <div class="warn">If PowerShell says "running scripts is disabled", run this once in the same window and then activate again:<div class="cmd"><pre>Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass</pre><button class="copy">Copy</button></div></div></div>
+    <div class="os os-cmd"><div class="cmd"><pre>.venv\Scripts\activate.bat</pre><button class="copy">Copy</button></div></div>
+    <div class="os os-mac"><div class="cmd"><pre>source .venv/bin/activate</pre><button class="copy">Copy</button></div></div>
+    <p>You should now see <code>(.venv)</code> at the start of your prompt. <b>Do this in every new terminal window.</b></p></div></div>
+
+  <div class="step"><div class="n">3</div><div><b>Install the packages</b>
+    <div class="cmd"><pre>pip install -r requirements.txt</pre><button class="copy">Copy</button></div>
+    <p class="small muted">This can take a few minutes. It installs Streamlit, LangChain, LangGraph, the MCP SDK, PyMongo and others. <code>requirements.txt</code> only sets minimum versions, so your versions may be newer than your instructor's. If something behaves oddly, ask your instructor for the exact tested versions.</p></div></div>
+
+  <div class="step"><div class="n">4</div><div><b>Create your <code>.env</code> file</b>
+    <p>The <code>.env</code> file holds your secrets and settings. <b>Create it yourself</b> in the project folder (next to <code>app.py</code>). Do <b>not</b> copy anyone else's <code>.env</code> or reuse a shared key.</p>
+    <p>Use this generator. It runs only in your browser and sends nothing anywhere.</p>
+    <div class="card form" id="gen">
+      <label for="gKey">Gemini API key (from Part B)</label>
+      <input type="password" id="gKey" autocomplete="off" placeholder="paste your key" spellcheck="false">
+      <label for="gUri">Atlas connection string (from Part A, step 5)</label>
+      <input type="text" id="gUri" autocomplete="off" placeholder="mongodb+srv://workshopuser:&lt;db_password&gt;@cluster0.abcde.mongodb.net/?retryWrites=true&amp;w=majority" spellcheck="false">
+      <label for="gPass">Database user password (from Part A, step 3)</label>
+      <input type="password" id="gPass" autocomplete="off" placeholder="the password you copied" spellcheck="false">
+      <label for="gModel">Gemini model</label>
+      <input type="text" id="gModel" value="gemini-3.5-flash-lite" spellcheck="false">
+      <label for="gPy">Python path for the MCP server (optional)</label>
+      <input type="text" id="gPy" placeholder="leave empty unless you hit an MCP 'Connection closed' error" spellcheck="false">
+      <div id="gMsg"></div>
+      <label style="margin-top:12px">Your <code>.env</code> file</label>
+      <div class="cmd"><pre id="gOut"></pre><button class="copy" id="gCopy">Copy</button></div>
+      <label style="font-weight:400"><input type="checkbox" id="gMask" checked> Hide secrets on screen (the Copy button still copies the real values)</label>
+    </div>
+    <p>Then create a file named exactly <code>.env</code> in the project folder and paste the text in. In VS Code: New File, name it <code>.env</code>, paste, save.</p>
+    <div class="warn"><b>Windows tip:</b> if you use Notepad, set "Save as type" to <b>All files</b> so it does not save as <code>.env.txt</code>.</div>
+    <div class="warn"><b>Never commit <code>.env</code> to Git, post it, or share a screenshot of it.</b> The project's <code>.gitignore</code> already excludes it. If a key or password ever leaks, delete it and create a new one.</div></div></div>
+</section>
+
+<!-- VERIFY -->
+<section id="verify">
+  <div class="kicker">Part D</div>
+  <h2>Check each piece before running the app</h2>
+  <p class="muted">Testing one piece at a time makes problems easy to find. Run these in order, with <code>(.venv)</code> active, from the project folder.</p>
+
+  <div class="step"><div class="n">1</div><div><b>Test the database connection</b>
+    <div class="cmd"><pre>python -c "from src.db import get_db; print(get_db().list_collection_names())"</pre><button class="copy">Copy</button></div>
+    <div class="expect">Expected: a list printed with no error. It may be empty (<code>[]</code>) on a brand-new cluster.</div>
+    <p class="small">If it hangs for about 10 seconds and then fails, see <a href="#help">Help</a>: "Atlas timeout".</p></div></div>
+
+  <div class="step"><div class="n">2</div><div><b>Load the sample data (seed)</b>
+    <div class="cmd"><pre>python -m src.seed_db</pre><button class="copy">Copy</button></div>
+    <div class="expect">Expected:<pre>Seed complete. Collections: customers, orders, faqs, support_tickets</pre></div>
+    <div class="note">The seed script <b>deletes and recreates</b> these four collections in the <code>customer_support</code> database. That is fine here, but never run it against a database holding data you want to keep. It loads 10 customers, 15 orders, 10 FAQs and 5 tickets, all synthetic.</div></div></div>
+
+  <div class="step"><div class="n">3</div><div><b>Test the Gemini connection</b>
+    <div class="cmd"><pre>python -W ignore -c "from dotenv import load_dotenv; load_dotenv(); import os; from langchain_google_genai import ChatGoogleGenerativeAI as G; print(G(model=os.getenv('GEMINI_MODEL')).invoke('Say hello in five words').text)"</pre><button class="copy">Copy</button></div>
+    <div class="expect">Expected: a short greeting such as <code>Hello there, how are you?</code></div>
+    <details class="acc"><summary>It says the model was not found (404)</summary>
+      <p class="small">Your key cannot use that model name. List the Gemini models your key can see:</p>
+      <div class="cmd"><pre>python -W ignore -c "from dotenv import load_dotenv; load_dotenv(); from google import genai; c = genai.Client(); print('\n'.join(m.name.replace('models/','') for m in c.models.list() if 'generateContent' in (m.supported_actions or []) and 'flash' in m.name))"</pre><button class="copy">Copy</button></div>
+      <p class="small"><b>A model appearing in this list does not guarantee it works</b>: during testing, <code>gemini-2.5-flash</code> was listed but still returned 404. Pick a newer-looking name (for example one starting with <code>gemini-3</code>), put it in <code>GEMINI_MODEL</code> in your <code>.env</code>, save, and run the test again.</p></details>
+    <details class="acc"><summary>It says 503 "high demand"</summary><p class="small">Google's service is busy. This is temporary: wait a minute and run the test again.</p></details></div></div>
+
+  <div class="step"><div class="n">4</div><div><b>Check the MCP server starts (optional)</b>
+    <div class="cmd"><pre>python -m src.mcp_server</pre><button class="copy">Copy</button></div>
+    <div class="expect">Expected: it prints nothing and just waits for a client. That is normal. Press <b>Ctrl+C</b> to stop it. An error message instead (for example <code>No module named ...</code>) means the packages did not install into this environment.</div>
+    <p class="small">The app starts this server for you automatically. You never need to run it yourself.</p></div></div>
+</section>
+
+<!-- RUN -->
+<section id="run">
+  <div class="kicker">Part E</div>
+  <h2>Run the app</h2>
+  <div class="cmd"><pre>python -m streamlit run app.py</pre><button class="copy">Copy</button></div>
+  <p>A browser tab opens at <code>http://localhost:8501</code>. If it does not, open that address yourself. To stop the app, click the terminal and press <b>Ctrl+C</b>.</p>
+
+  <h3>Try these, in order</h3>
+  <table>
+    <tr><th>#</th><th>Type this</th><th>What should happen</th></tr>
+    <tr><td>1</td><td><code>Can you check order ORD1001?</code></td><td>Wireless Headphones, status Delivered. Click <b>🔍 View trace</b> to see the agent call <code>get_order_status</code>.</td></tr>
+    <tr><td>2</td><td><code>What is your return policy?</code></td><td>Answers from the FAQ (7 days, unused, original packaging).</td></tr>
+    <tr><td>3</td><td><code>My item from ORD1001 arrived damaged.</code></td><td>The agent proposes a ticket and <b>asks you to confirm</b>. Nothing is written yet.</td></tr>
+    <tr><td>4</td><td><code>Yes, create the ticket.</code></td><td>The agent uses the MCP tool and returns a ticket ID (like <code>TCK-</code> followed by letters and numbers).</td></tr>
+    <tr><td>5</td><td><code>Where is order ORD1003?</code></td><td>ORD1003 belongs to a different customer, so the agent should <b>decline</b>.</td></tr>
+  </table>
+  <div class="note">The customer in the sidebar defaults to <code>CUST1001</code> (Aarav Sharma). AI answers vary from run to run, so exact wording will differ. Always check the trace to see where the facts came from.</div>
+
+  <h3>Two more pages (sidebar, top left)</h3>
+  <div class="grid2">
+    <div class="card" style="margin:0"><b>🔌 MCP Playground</b><p class="small" style="margin:4px 0 0">Talk to the MCP server directly, with no AI. Connect, list tools, call <code>get_support_ticket</code> with <code>TCK9001</code>, and read the request and response.</p></div>
+    <div class="card" style="margin:0"><b>🧭 Text to Mongo</b><p class="small" style="margin:4px 0 0">Ask a question in English and see the MongoDB query the AI writes, a safety check, and the results. SQL is shown for comparison only.</p></div>
+  </div>
+  <div class="ok" style="margin-top:14px"><b>You're done.</b> If everything above worked, tick all the boxes at the top and tell your instructor.</div>
+</section>
+
+<!-- HELP -->
+<section id="help">
+  <div class="kicker">When something goes wrong</div>
+  <h2>Troubleshooting</h2>
+  <p class="muted">Read the <b>last line</b> of the error: it usually names the problem.</p>
+
+  <details class="acc"><summary>Atlas timeout: <code>ServerSelectionTimeoutError</code>, or "No replica set members found"</summary>
+    <ul class="small"><li>Most common cause: your IP is not on the Atlas <b>Network Access</b> list. Add your current IP again, especially after changing Wi-Fi.</li><li>Check the connection string and that the cluster is running (not paused).</li><li>Some campus or office networks block the MongoDB port. Try a phone hotspot, or ask your instructor.</li></ul></details>
+  <details class="acc"><summary>Atlas login failed: <code>bad auth</code> or "Authentication failed"</summary>
+    <ul class="small"><li>Wrong username or password in <code>MONGODB_URI</code>. Re-run the generator in Part C; it encodes symbols such as <code>@</code>, <code>:</code> and <code>/</code> in passwords.</li><li>Check the user exists in Atlas under <b>Database Access</b>, or reset its password and regenerate your <code>.env</code>.</li></ul></details>
+  <details class="acc"><summary><code>MONGODB_URI is missing. Add it to .env</code></summary>
+    <p class="small">The app cannot find your <code>.env</code>. Check that the file is named exactly <code>.env</code> (not <code>.env.txt</code>), is in the project folder next to <code>app.py</code>, and that you run commands from that folder.</p></details>
+  <details class="acc"><summary>Gemini: 404 "model is no longer available to new users"</summary>
+    <p class="small">Change <code>GEMINI_MODEL</code> in <code>.env</code> to a model your key can use (see Part D, step 3). Save the file and restart the app.</p></details>
+  <details class="acc"><summary>Gemini: 503 "high demand", or 429 "quota"</summary>
+    <p class="small">503 is temporary: wait and retry. 429 means you used up your free quota; wait, or ask your instructor.</p></details>
+  <details class="acc"><summary>Gemini: 400 or 403 "API key not valid"</summary>
+    <p class="small">The key is missing, mistyped or disabled. Create a new key in AI Studio and regenerate your <code>.env</code>.</p></details>
+  <details class="acc"><summary>MCP error: "Connection closed", or <code>ModuleNotFoundError: No module named 'pymongo'</code></summary>
+    <p class="small">The app starts the MCP server as a separate process using the command <code>python</code>. If that is a different Python from your virtual environment, the packages are missing there. Fix: add the full path to your venv's Python to <code>.env</code> as <code>PYTHON_EXECUTABLE</code> (use the optional field in the generator).</p>
+    <div class="os os-ps show"><div class="cmd"><pre>(Resolve-Path .venv\Scripts\python.exe).Path</pre><button class="copy">Copy</button></div></div>
+    <div class="os os-cmd"><div class="cmd"><pre>echo %CD%\.venv\Scripts\python.exe</pre><button class="copy">Copy</button></div></div>
+    <div class="os os-mac"><div class="cmd"><pre>echo "$PWD/.venv/bin/python"</pre><button class="copy">Copy</button></div></div>
+    <p class="small">Also make sure you started the app from the project folder with the venv active.</p></details>
+  <details class="acc"><summary><code>ModuleNotFoundError</code> for streamlit, langchain or another package</summary>
+    <p class="small">The virtual environment is not active (no <code>(.venv)</code> in the prompt), or the install did not finish. Activate it (Part C, step 2) and run <code>pip install -r requirements.txt</code> again.</p></details>
+  <details class="acc"><summary>Port 8501 already in use</summary>
+    <p class="small">Another Streamlit app is running. Close it (Ctrl+C in its terminal), or run on another port: <code>python -m streamlit run app.py --server.port 8502</code></p></details>
+  <details class="acc"><summary>The agent never uses a tool, or answers oddly</summary>
+    <p class="small">Ask a concrete question that needs data, such as one with an order ID. Confirm the seed step printed "Seed complete". Open <b>View trace</b> to see what the agent actually did.</p></details>
+  <details class="acc"><summary>Still stuck?</summary>
+    <p class="small">Tell your instructor: (1) which step you are on, (2) the <b>last line</b> of the error, (3) your Python version. <b>Do not paste your <code>.env</code> or your key.</b></p></details>
+</section>
+
+<section id="safety">
+  <h2>Safety rules</h2>
+  <div class="grid2">
+    <div class="card" style="margin:0"><ul class="small" style="margin:0;padding-left:18px"><li>Keep your API key and database password in <code>.env</code> only</li><li>Never commit, post or screenshot <code>.env</code></li><li>Use synthetic data only</li><li>If a secret leaks, delete it and create a new one</li></ul></div>
+    <div class="card" style="margin:0"><ul class="small" style="margin:0;padding-left:18px"><li>Allow only your own IP in Atlas, not <code>0.0.0.0/0</code></li><li>Do not share your key with classmates; each person creates their own</li><li>Re-running the seed script resets the sample data</li><li>The typed Customer ID in the sidebar is demo context, not real login</li></ul></div>
+  </div>
+</section>
+
+</main>
+
+<script>
+(function(){
+'use strict';
+const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
+
+/* ---------- checklist with saved progress ---------- */
+const ITEMS=[
+ 'Python 3.12 installed (python --version works)',
+ 'Project folder open in my editor, terminal opened inside it',
+ 'MongoDB Atlas account created',
+ 'Free cluster created and running',
+ 'Database user created and password saved',
+ 'My IP added in Network Access (not 0.0.0.0/0)',
+ 'Atlas connection string copied',
+ 'Gemini API key created in Google AI Studio',
+ 'Virtual environment created and active',
+ 'Packages installed (pip install -r requirements.txt)',
+ '.env file created with my own key and connection string',
+ 'Database check printed a list (Part D, step 1)',
+ 'Seed printed "Seed complete" (Part D, step 2)',
+ 'Gemini check printed a greeting (Part D, step 3)',
+ 'App running at localhost:8501 and answered ORD1001'
+];
+let saved={};try{saved=JSON.parse(localStorage.getItem('setupProgress')||'{}')}catch(e){}
+const list=$('#prereqList');
+ITEMS.forEach((t,i)=>{
+  const row=document.createElement('div');row.className='chk';
+  row.innerHTML='<input type="checkbox" id="c'+i+'"><label for="c'+i+'"></label>';
+  $('label',row).textContent=t;
+  const cb=$('input',row);cb.checked=!!saved[i];row.classList.toggle('done',cb.checked);
+  cb.onchange=()=>{saved[i]=cb.checked;row.classList.toggle('done',cb.checked);try{localStorage.setItem('setupProgress',JSON.stringify(saved))}catch(e){}prog()};
+  list.appendChild(row);
+});
+function prog(){
+  const n=$$('#prereqList input:checked').length;
+  $('#progText').textContent=n+' of '+ITEMS.length+' done';
+  $('#progBar').style.width=(n/ITEMS.length*100)+'%';
+}
+prog();
+
+/* ---------- OS tabs ---------- */
+$$('#osTabs button').forEach(b=>b.onclick=()=>{
+  $$('#osTabs button').forEach(x=>x.classList.toggle('active',x===b));
+  $$('.os').forEach(o=>o.classList.toggle('show',o.classList.contains('os-'+b.dataset.os)));
+});
+
+/* ---------- copy buttons ---------- */
+function copyText(text,btn){
+  const done=()=>{const o=btn.textContent;btn.textContent='Copied';setTimeout(()=>btn.textContent=o,1200)};
+  const fallback=()=>{const t=document.createElement('textarea');t.value=text;t.style.position='fixed';t.style.opacity='0';document.body.appendChild(t);t.select();try{document.execCommand('copy')}catch(e){}t.remove();done()};
+  if(navigator.clipboard&&window.isSecureContext){navigator.clipboard.writeText(text).then(done,fallback)}else fallback();
+}
+$$('.cmd button.copy').forEach(b=>{if(b.id==='gCopy')return;b.onclick=()=>copyText($('pre',b.parentNode).textContent,b)});
+
+/* ---------- .env generator ---------- */
+let realEnv='';
+function mask(v){return v?v.slice(0,3)+'…(hidden)':''}
+function build(){
+  const key=$('#gKey').value.trim(), uriIn=$('#gUri').value.trim(), pass=$('#gPass').value, model=$('#gModel').value.trim(), py=$('#gPy').value.trim();
+  const msgs=[];let uri=uriIn;
+  if(uriIn){
+    if(!/^mongodb(\+srv)?:\/\//.test(uriIn)) msgs.push(['warn','The connection string should start with mongodb+srv://']);
+    const hasPh=/<(db_)?password>/.test(uriIn);
+    if(hasPh){
+      if(pass) uri=uriIn.replace(/<(db_)?password>/,encodeURIComponent(pass));
+      else msgs.push(['warn','Enter your database user password so it can replace the placeholder.']);
+    }else if(pass){
+      msgs.push(['note','No placeholder found in the string, so it was used as is (your password was not inserted).']);
+    }
+    if(/[<>]/.test(uri)) msgs.push(['warn','The connection string still contains < or >. Replace the placeholder with your password.']);
+  }
+  if(pass&&/[@:\/?#\[\]%]/.test(pass)&&/<(db_)?password>/.test(uriIn)) msgs.push(['note','Your password has special characters; they were URL-encoded for you.']);
+  $('#gMsg').innerHTML=msgs.map(m=>'<div class="'+m[0]+'">'+m[1]+'</div>').join('');
+  const lines=[
+    'GOOGLE_API_KEY="'+key+'"',
+    'MONGODB_URI="'+uri+'"',
+    'GEMINI_MODEL='+(model||'gemini-3.5-flash-lite')
+  ];
+  if(py) lines.push('PYTHON_EXECUTABLE="'+py.replace(/"/g,'')+'"');
+  realEnv=lines.join('\n')+'\n';
+  const shown=[
+    'GOOGLE_API_KEY="'+(key?mask(key):'')+'"',
+    'MONGODB_URI="'+(uri?uri.replace(/\/\/([^:]+):[^@]*@/,'//$1:••••••@'):'')+'"',
+    lines[2]
+  ];
+  if(py) shown.push(lines[3]);
+  $('#gOut').textContent=($('#gMask').checked?shown:lines).join('\n');
+}
+['gKey','gUri','gPass','gModel','gPy'].forEach(id=>$('#'+id).addEventListener('input',build));
+$('#gMask').addEventListener('change',build);
+$('#gCopy').onclick=function(){
+  const missing=!$('#gKey').value.trim()||!$('#gUri').value.trim();
+  if(missing){$('#gMsg').innerHTML='<div class="warn">Fill in the API key and the connection string first.</div>';return}
+  copyText(realEnv,this);
+};
+build();
+})();
+</script>
+</body>
+</html>
